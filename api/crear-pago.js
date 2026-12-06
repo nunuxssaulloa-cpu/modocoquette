@@ -1,5 +1,4 @@
 export default async function handler(req, res) {
-  // Solo permitir peticiones POST
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método no permitido' });
   }
@@ -10,27 +9,25 @@ export default async function handler(req, res) {
   }
 
   try {
-    const { items } = req.body;
+    const { items, shipping, customer } = req.body;
 
     if (!items || !Array.isArray(items) || items.length === 0) {
       return res.status(400).json({ error: 'El carrito está vacío' });
     }
 
-    // Formatear los productos al estándar de Mercado Pago Chile (CLP)
+    // Solo los productos se cobran en Mercado Pago (el envío courier es por pagar)
     const mpItems = items.map((item) => ({
       id: String(item.id),
       title: String(item.name),
       quantity: Math.max(1, parseInt(item.qty, 10)),
-      unit_price: Math.round(Number(item.price)), // En CLP los precios deben ser enteros
+      unit_price: Math.round(Number(item.price)),
       currency_id: 'CLP',
     }));
 
-    // URL base dinámica de tu tienda en Vercel
     const protocol = req.headers['x-forwarded-proto'] || 'https';
     const host = req.headers.host;
     const baseUrl = `${protocol}://${host}`;
 
-    // Crear preferencia en Mercado Pago Checkout Pro
     const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
       method: 'POST',
       headers: {
@@ -39,6 +36,13 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         items: mpItems,
+        metadata: {
+          customer_name: customer?.name || '',
+          customer_phone: customer?.phone || '',
+          shipping_method: shipping?.method || '',
+          shipping_detail: shipping?.label || '',
+          shipping_payment_mode: shipping?.method === 'courier' ? 'por_pagar' : 'gratis_metro_l5',
+        },
         back_urls: {
           success: `${baseUrl}/?pago=exitoso`,
           failure: `${baseUrl}/?pago=fallido`,
@@ -56,7 +60,6 @@ export default async function handler(req, res) {
       return res.status(response.status).json({ error: 'Error al crear la preferencia de pago' });
     }
 
-    // Devolver la URL de Checkout Pro al navegador
     return res.status(200).json({ init_point: data.init_point });
   } catch (error) {
     console.error('Error interno:', error);
