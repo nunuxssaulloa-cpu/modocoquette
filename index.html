@@ -723,7 +723,8 @@
     outline: none;
   }
 
-  .shipping-fields input.invalid {
+  .shipping-fields input.invalid,
+  .shipping-fields select.invalid {
     border-color: #c0392b;
     background: #fff6f5;
   }
@@ -997,6 +998,43 @@
   ];
 
   // ==========================================
+  // REGIONES Y COMUNAS DE CHILE (DESPLEGABLES)
+  // ==========================================
+  const CHILE_REGIONS = {
+    'Región Metropolitana de Santiago': [
+      'Cerrillos', 'Cerro Navia', 'Conchalí', 'El Bosque', 'Estación Central',
+      'Huechuraba', 'Independencia', 'La Cisterna', 'La Florida', 'La Granja',
+      'La Pintana', 'La Reina', 'Las Condes', 'Lo Barnechea', 'Lo Espejo',
+      'Lo Prado', 'Macul', 'Maipú', 'Ñuñoa', 'Pedro Aguirre Cerda',
+      'Peñalolén', 'Providencia', 'Pudahuel', 'Quilicura', 'Quinta Normal',
+      'Recoleta', 'Renca', 'San Joaquín', 'San Miguel', 'San Ramón',
+      'Santiago', 'Vitacura', 'Puente Alto', 'San Bernardo', 'Melipilla',
+      'Talagante', 'Peñaflor', 'Buin', 'Colina', 'Lampa'
+    ],
+    'Valparaíso': [
+      'Valparaíso', 'Viña del Mar', 'Concón', 'Quilpué', 'Villa Alemana',
+      'San Antonio', 'Quillota', 'Los Andes', 'San Felipe', 'Limache'
+    ],
+    'Biobío': [
+      'Concepción', 'Talcahuano', 'San Pedro de la Paz', 'Chiguayante',
+      'Hualpén', 'Coronel', 'Los Ángeles', 'Tomé'
+    ],
+    'O’Higgins': [
+      'Rancagua', 'Machalí', 'San Fernando', 'Rengo', 'Santa Cruz'
+    ],
+    'Maule': [
+      'Talca', 'Curicó', 'Linares', 'Constitución'
+    ],
+    'Coquimbo': [
+      'La Serena', 'Coquimbo', 'Ovalle', 'Illapel'
+    ],
+    'Valparaíso / Otras regiones': [
+      'Arica', 'Iquique', 'Antofagasta', 'Calama', 'Copiapó',
+      'Chillán', 'Temuco', 'Valdivia', 'Osorno', 'Puerto Montt', 'Coyhaique', 'Punta Arenas'
+    ]
+  };
+
+  // ==========================================
   // CALENDARIO PRÓXIMOS MIÉRCOLES Y VIERNES
   // ==========================================
   const LINEA_5_STATIONS = [
@@ -1020,14 +1058,13 @@
     const dayNames = { 3: 'Miércoles', 5: 'Viernes' };
 
     while (dates.length < count) {
-      const dow = cursor.getDay(); // 3 = Miércoles, 5 = Viernes
+      const dow = cursor.getDay();
       if (dow === 3 || dow === 5) {
         const isToday =
           cursor.getFullYear() === now.getFullYear() &&
           cursor.getMonth() === now.getMonth() &&
           cursor.getDate() === now.getDate();
 
-        // Si es hoy después de las 15:00 hrs, pasar al siguiente día disponible
         if (!isToday || now.getHours() < 15) {
           const yyyy = cursor.getFullYear();
           const mm = String(cursor.getMonth() + 1).padStart(2, '0');
@@ -1044,8 +1081,11 @@
 
   const UPCOMING_METRO_DATES = getUpcomingWedFriDates(10);
 
-  const SHIPPING_STORAGE_KEY = 'modo_coquette_shipping_v3';
-  const CUSTOMER_STORAGE_KEY = 'modo_coquette_customer_v2';
+  const SHIPPING_STORAGE_KEY = 'modo_coquette_shipping_v4';
+  const CUSTOMER_STORAGE_KEY = 'modo_coquette_customer_v3';
+
+  const defaultRegion = 'Región Metropolitana de Santiago';
+  const defaultComuna = CHILE_REGIONS[defaultRegion][0];
 
   let shippingState = Object.assign({
     method: 'metro', // 'metro' | 'courier'
@@ -1055,7 +1095,6 @@
     courier: 'Starken'
   }, JSON.parse(localStorage.getItem(SHIPPING_STORAGE_KEY) || '{}'));
 
-  // Si la fecha guardada ya pasó, actualizar a la primera disponible
   if (!UPCOMING_METRO_DATES.some(d => d.iso === shippingState.dateIso)) {
     shippingState.dateIso = UPCOMING_METRO_DATES[0]?.iso || '';
   }
@@ -1064,11 +1103,20 @@
     name: '',
     rut: '',
     phone: '',
-    address: ''
+    region: defaultRegion,
+    comuna: defaultComuna,
+    street: ''
   }, JSON.parse(localStorage.getItem(CUSTOMER_STORAGE_KEY) || '{}'));
 
+  if (!CHILE_REGIONS[customerState.region]) {
+    customerState.region = defaultRegion;
+  }
+  if (!CHILE_REGIONS[customerState.region].includes(customerState.comuna)) {
+    customerState.comuna = CHILE_REGIONS[customerState.region][0];
+  }
+
   // ==========================================
-  // VALIDACIÓN ESTÁNDAR RUT CHILE (MÓDULO 11) Y CELULAR +569
+  // VALIDACIÓN RUT CHILE (MÓDULO 11) Y CELULAR +569
   // ==========================================
   function normalizeAndValidateRut(raw) {
     if (!raw) return null;
@@ -1079,7 +1127,7 @@
     const dv = clean.slice(-1);
 
     if (!/^\d+$/.test(body)) return null;
-    if (/^(\d)\1+$/.test(body)) return null; // rechaza 11.111.111-1 o 22.222.222-2
+    if (/^(\d)\1+$/.test(body)) return null;
 
     let sum = 0;
     let multiplier = 2;
@@ -1112,11 +1160,17 @@
     return `+569${subscriber8}`;
   }
 
+  function formatFullAddress() {
+    return `${(customerState.street || '').trim()}, ${customerState.comuna}, ${customerState.region}`;
+  }
+
   function validateCustomer() {
     const cleanName = (customerState.name || '').trim();
     const formattedRut = normalizeAndValidateRut(customerState.rut);
     const normalizedPhone = normalizeChileMobile(customerState.phone);
-    const cleanAddress = (customerState.address || '').trim();
+    const cleanStreet = (customerState.street || '').trim();
+    const validRegion = Boolean(customerState.region && CHILE_REGIONS[customerState.region]);
+    const validComuna = Boolean(validRegion && customerState.comuna && CHILE_REGIONS[customerState.region].includes(customerState.comuna));
 
     return {
       nameValid: cleanName.length >= 2,
@@ -1124,7 +1178,9 @@
       formattedRut: formattedRut || '',
       phoneValid: Boolean(normalizedPhone),
       normalizedPhone: normalizedPhone || '',
-      addressValid: cleanAddress.length >= 5
+      regionValid: validRegion,
+      comunaValid: validComuna,
+      streetValid: cleanStreet.length >= 4
     };
   }
 
@@ -1138,12 +1194,21 @@
     updateValidationUI();
   }
 
+  function onRegionChange(newRegion) {
+    customerState.region = newRegion;
+    const comunas = CHILE_REGIONS[newRegion] || [];
+    customerState.comuna = comunas[0] || '';
+    saveCustomer();
+    renderCart();
+  }
+
   function getShippingInfo() {
+    const fullAddr = formatFullAddress();
     if (shippingState.method === 'courier') {
       return {
         method: 'courier',
         cost: 0,
-        label: `${shippingState.courier} (Por pagar) - ${(customerState.address || '').trim()}`
+        label: `${shippingState.courier} (Por pagar) - ${fullAddr}`
       };
     }
     const chosenDate = UPCOMING_METRO_DATES.find(d => d.iso === shippingState.dateIso) || UPCOMING_METRO_DATES[0];
@@ -1252,12 +1317,12 @@
     const nameInput = document.getElementById('custName');
     const rutInput = document.getElementById('custRut');
     const phoneInput = document.getElementById('custPhone');
-    const addressInput = document.getElementById('custAddress');
+    const streetInput = document.getElementById('custStreet');
 
     const nameErr = document.getElementById('nameError');
     const rutErr = document.getElementById('rutError');
     const phoneErr = document.getElementById('phoneError');
-    const addressErr = document.getElementById('addressError');
+    const streetErr = document.getElementById('streetError');
 
     if (nameInput && nameErr) {
       const touched = (customerState.name || '').length > 0;
@@ -1281,15 +1346,15 @@
         : '';
     }
 
-    if (addressInput && addressErr) {
-      const touched = (customerState.address || '').length > 0;
-      addressInput.classList.toggle('invalid', touched && !v.addressValid);
-      addressErr.textContent = (touched && !v.addressValid)
-        ? 'Ingresa tu dirección completa (calle, número y comuna o sucursal).'
+    if (streetInput && streetErr) {
+      const touched = (customerState.street || '').length > 0;
+      streetInput.classList.toggle('invalid', touched && !v.streetValid);
+      streetErr.textContent = (touched && !v.streetValid)
+        ? 'Ingresa calle y número (o sucursal de retiro).'
         : '';
     }
 
-    payBtn.disabled = !(v.nameValid && v.rutValid && v.phoneValid && v.addressValid);
+    payBtn.disabled = !(v.nameValid && v.rutValid && v.phoneValid && v.regionValid && v.comunaValid && v.streetValid);
   }
 
   function buildShippingAndCustomerHTML() {
@@ -1305,6 +1370,15 @@
 
     const slotsOptions = METRO_SLOTS.map(s =>
       `<option value="${s}" ${shippingState.slot === s ? 'selected' : ''}>${s} hrs</option>`
+    ).join('');
+
+    const regionOptions = Object.keys(CHILE_REGIONS).map(reg =>
+      `<option value="${reg}" ${customerState.region === reg ? 'selected' : ''}>${reg}</option>`
+    ).join('');
+
+    const comunasList = CHILE_REGIONS[customerState.region] || [];
+    const comunaOptions = comunasList.map(com =>
+      `<option value="${com}" ${customerState.comuna === com ? 'selected' : ''}>${com}</option>`
     ).join('');
 
     return `
@@ -1328,11 +1402,21 @@
             onblur="const p = normalizeChileMobile(this.value); if (p) { this.value = p; customerState.phone = p; saveCustomer(); }">
           <div id="phoneError" class="field-error"></div>
 
-          <label for="custAddress">Dirección o sucursal de destino (obligatorio):</label>
-          <input type="text" id="custAddress" placeholder="Ej: Av. Pajaritos 1234, Maipú o Sucursal Starken..."
-            value="${customerState.address || ''}"
-            oninput="customerState.address = this.value; saveCustomer();">
-          <div id="addressError" class="field-error"></div>
+          <label for="custRegion">Región (obligatorio):</label>
+          <select id="custRegion" onchange="onRegionChange(this.value)">
+            ${regionOptions}
+          </select>
+
+          <label for="custComuna">Comuna (obligatorio):</label>
+          <select id="custComuna" onchange="customerState.comuna = this.value; saveCustomer();">
+            ${comunaOptions}
+          </select>
+
+          <label for="custStreet">Calle y número (obligatorio):</label>
+          <input type="text" id="custStreet" placeholder="Ej: Av. Pajaritos 1234, depto 202"
+            value="${customerState.street || ''}"
+            oninput="customerState.street = this.value; saveCustomer();">
+          <div id="streetError" class="field-error"></div>
 
           <div class="field-hint">
             En caso de cualquier duda o consulta contactar al +56951124287.
@@ -1472,8 +1556,8 @@
       alert('Por favor ingresa un número de celular válido de Chile (+569 seguido de 8 dígitos) ♡');
       return;
     }
-    if (!v.addressValid) {
-      alert('Por favor ingresa tu dirección o sucursal de destino ♡');
+    if (!v.regionValid || !v.comunaValid || !v.streetValid) {
+      alert('Por favor selecciona región, comuna e ingresa calle y número ♡');
       return;
     }
 
@@ -1494,7 +1578,10 @@
             name: customerState.name.trim(),
             rut: v.formattedRut,
             phone: v.normalizedPhone,
-            address: customerState.address.trim()
+            region: customerState.region,
+            comuna: customerState.comuna,
+            street: customerState.street.trim(),
+            address: formatFullAddress()
           }
         })
       });
