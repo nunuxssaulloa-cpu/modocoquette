@@ -37,7 +37,9 @@ export default async function handler(req, res) {
         items: mpItems,
         metadata: {
           customer_name: customer?.name || '',
+          customer_rut: customer?.rut || '',
           customer_phone: customer?.phone || '',
+          customer_address: customer?.address || '',
           shipping_method: shipping?.method || '',
           shipping_detail: shipping?.label || '',
           shipping_payment_mode: shipping?.method === 'courier' ? 'por_pagar' : 'gratis_metro_l5',
