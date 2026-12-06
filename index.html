@@ -36,7 +36,6 @@
     flex-direction: column;
   }
 
-  /* NAVEGACIÓN SUPERIOR */
   .mc-nav {
     display: flex;
     justify-content: center;
@@ -77,7 +76,6 @@
     box-shadow: 0 4px 12px rgba(166, 109, 112, 0.25);
   }
 
-  /* BANNER ESTADO DE PAGO */
   .payment-banner {
     display: none;
     background: var(--pink-soft);
@@ -86,7 +84,6 @@
     text-align: center;
     padding: 12px 20px;
     font-size: 13px;
-    position: relative;
   }
 
   .payment-banner button {
@@ -99,7 +96,6 @@
     text-decoration: underline;
   }
 
-  /* VISTAS (PÁGINAS) */
   .mc-page {
     display: none;
     padding: 35px 20px 50px;
@@ -114,7 +110,6 @@
     to { opacity: 1; transform: translateY(0); }
   }
 
-  /* PÁGINA 1: INICIO Y LOGO */
   .hero-showcase {
     background: radial-gradient(circle at center, #fffaf7 0%, #f6e3df 100%);
     border: 1px solid var(--line);
@@ -241,7 +236,6 @@
     margin-top: 6px;
   }
 
-  /* HERRAMIENTAS DE CATÁLOGO */
   .tools {
     display: flex;
     gap: 12px;
@@ -287,7 +281,6 @@
     border-color: var(--rose);
   }
 
-  /* GRILLA DE PRODUCTOS */
   .grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -392,7 +385,6 @@
     border-color: var(--dark);
   }
 
-  /* CONTACTO Y REDES */
   .social-box {
     max-width: 550px;
     margin: 20px auto;
@@ -403,11 +395,18 @@
     text-align: center;
   }
 
+  .contact-phone-highlight {
+    margin: 16px 0 8px;
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--rose);
+  }
+
   .social-links {
     display: flex;
     justify-content: center;
-    gap: 15px;
-    margin-top: 22px;
+    gap: 12px;
+    margin-top: 20px;
     flex-wrap: wrap;
   }
 
@@ -415,7 +414,7 @@
     text-decoration: none;
     border: 1px solid var(--rose);
     color: var(--dark);
-    padding: 11px 24px;
+    padding: 10px 20px;
     border-radius: 30px;
     font-size: 13px;
     transition: all 0.2s;
@@ -436,9 +435,7 @@
     background: var(--card-bg);
   }
 
-  /* =========================================
-     CARRITO FLOTANTE Y PANEL LATERAL COQUETTE
-     ========================================= */
+  /* CARRITO FLOTANTE Y PANEL LATERAL */
   .cart-fab {
     position: fixed;
     bottom: 24px;
@@ -500,7 +497,7 @@
     top: 0;
     right: -100%;
     width: 100%;
-    max-width: 400px;
+    max-width: 425px;
     height: 100vh;
     background: var(--card-bg);
     border-left: 1px solid var(--line);
@@ -511,12 +508,10 @@
     transition: right 0.35s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .cart-drawer.open {
-    right: 0;
-  }
+  .cart-drawer.open { right: 0; }
 
   .cart-header {
-    padding: 20px 22px;
+    padding: 18px 20px;
     background: var(--bg);
     border-bottom: 1px solid var(--line);
     display: flex;
@@ -526,7 +521,7 @@
 
   .cart-header h3 {
     font-family: 'Playfair Display', serif;
-    font-size: 21px;
+    font-size: 20px;
     font-weight: 400;
     color: var(--dark);
   }
@@ -553,15 +548,15 @@
   .cart-items {
     flex: 1;
     overflow-y: auto;
-    padding: 18px 20px;
+    padding: 16px 20px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
   }
 
   .cart-empty {
     text-align: center;
-    padding: 50px 20px;
+    padding: 40px 20px;
     color: var(--muted);
     font-size: 14px;
     line-height: 1.6;
@@ -578,8 +573,8 @@
   }
 
   .cart-item-thumb {
-    width: 54px;
-    height: 54px;
+    width: 50px;
+    height: 50px;
     border-radius: 10px;
     background: var(--pink-soft);
     overflow: hidden;
@@ -587,7 +582,7 @@
     align-items: center;
     justify-content: center;
     flex-shrink: 0;
-    font-size: 22px;
+    font-size: 20px;
   }
 
   .cart-item-thumb img {
@@ -596,10 +591,7 @@
     object-fit: cover;
   }
 
-  .cart-item-info {
-    flex: 1;
-    min-width: 0;
-  }
+  .cart-item-info { flex: 1; min-width: 0; }
 
   .cart-item-title {
     font-family: 'Playfair Display', serif;
@@ -614,7 +606,7 @@
     font-size: 13px;
     color: var(--rose);
     font-weight: 600;
-    margin: 3px 0 6px;
+    margin: 2px 0 6px;
   }
 
   .qty-controls {
@@ -652,22 +644,137 @@
     padding: 4px;
   }
 
-  .cart-remove:hover {
+  .cart-remove:hover { color: var(--rose); }
+
+  /* DESPACHO Y DATOS DE CONTACTO */
+  .shipping-box {
+    margin-top: 6px;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px;
+  }
+
+  .shipping-box-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--dark);
+    margin-bottom: 10px;
+  }
+
+  .shipping-radio-group {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .shipping-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 9px 11px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .shipping-option label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    flex: 1;
+  }
+
+  .shipping-tag {
     color: var(--rose);
+    font-weight: 600;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .shipping-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .shipping-fields label {
+    font-size: 11px;
+    color: var(--muted);
+    margin-bottom: -4px;
+  }
+
+  .shipping-fields select,
+  .shipping-fields input {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: var(--card-bg);
+    color: var(--dark);
+    border-radius: 10px;
+    padding: 8px 10px;
+    font-family: inherit;
+    font-size: 12px;
+    outline: none;
+  }
+
+  .shipping-fields input.invalid {
+    border-color: #c0392b;
+    background: #fff6f5;
+  }
+
+  .field-hint {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+
+  .field-error {
+    font-size: 11px;
+    color: #b03a2e;
+    font-weight: 500;
+  }
+
+  .courier-calc-links {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+
+  .courier-calc-links a {
+    font-size: 11px;
+    color: var(--rose);
+    text-decoration: underline;
+    font-weight: 500;
   }
 
   .cart-footer {
-    padding: 18px 22px 24px;
+    padding: 14px 20px 22px;
     background: var(--bg);
     border-top: 1px solid var(--line);
+  }
+
+  .cart-summary-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 6px;
   }
 
   .cart-total-row {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 14px;
+    margin: 8px 0 14px;
     font-size: 15px;
+    font-weight: 500;
   }
 
   .cart-total-amount {
@@ -730,20 +837,17 @@
 <body>
 
 <div id="mc-app">
-  <!-- BANNER DE CONFIRMACIÓN DE PAGO -->
   <div id="paymentBanner" class="payment-banner">
     <span id="paymentBannerText"></span>
     <button onclick="closePaymentBanner()">Cerrar</button>
   </div>
 
-  <!-- MENÚ DE NAVEGACIÓN -->
   <nav class="mc-nav">
     <button class="active" onclick="goPage('inicio', this)">Inicio</button>
     <button onclick="goPage('catalogo', this)">Catálogo</button>
     <button onclick="goPage('contacto', this)">Redes & Contacto</button>
   </nav>
 
-  <!-- PÁGINA 1: INICIO -->
   <section id="page-inicio" class="mc-page active">
     <div class="hero-showcase">
       <div class="sparkle-top">✦ ♡ 🎀 ♡ ✦</div>
@@ -774,7 +878,6 @@
     <div class="grid" id="featuredGrid"></div>
   </section>
 
-  <!-- PÁGINA 2: CATÁLOGO COMPLETO -->
   <section id="page-catalogo" class="mc-page">
     <div class="section-header" style="margin-top:0;">
       <h2>Nuestro Catálogo ♡</h2>
@@ -803,35 +906,37 @@
     <div class="grid" id="catalogGrid"></div>
   </section>
 
-  <!-- PÁGINA 3: CONTACTO Y REDES -->
   <section id="page-contacto" class="mc-page">
     <div class="social-box">
       <div style="font-size:32px; margin-bottom:10px;">🎀</div>
       <h2 style="font-family:'Playfair Display', serif; font-weight:400; margin-bottom:10px;">
-        Síguenos en TikTok
+        Redes & Contacto
       </h2>
       <p style="font-size:13px; color:var(--muted); line-height:1.6;">
-        ¿Te gustó algo de nuestro catálogo? Contáctanos a través de nuestras redes sociales para coordinar tu pedido ♡
+        ¿Te gustó algo de nuestro catálogo o ingresaste mal tu número al pedir? Contáctanos directamente ♡
       </p>
+      <div class="contact-phone-highlight">
+        📞 +56951124287
+      </div>
       <div class="social-links">
+        <a href="tel:+56951124287" class="social-pill">Llamar: +56951124287</a>
+        <a href="https://wa.me/56951124287" target="_blank" class="social-pill">WhatsApp</a>
         <a href="https://www.tiktok.com/@modo_coquette?_r=1&_t=ZS-9BIKTOoyhij" target="_blank" class="social-pill">TikTok: @modo_coquette</a>
       </div>
     </div>
   </section>
 
   <footer>
-    MODO COQUETTE ♡ — MAQUILLAJE QUE REALZA TU BELLEZA<br><br>
+    MODO COQUETTE ♡ — MAQUILLAJE QUE REALZA TU BELLEZA · +56951124287<br><br>
     Hecho con amor 🎀
   </footer>
 </div>
 
-<!-- BOTÓN FLOTANTE DEL CARRITO -->
 <button class="cart-fab" onclick="toggleCart(true)" aria-label="Abrir carrito">
   <span>🛍️ Mi Bolsa</span>
   <span class="cart-badge" id="cartCount">0</span>
 </button>
 
-<!-- FONDO OSCURECIDO Y PANEL LATERAL DEL CARRITO -->
 <div class="cart-overlay" id="cartOverlay" onclick="toggleCart(false)"></div>
 
 <aside class="cart-drawer" id="cartDrawer" aria-hidden="true">
@@ -843,8 +948,16 @@
   <div class="cart-items" id="cartItemsList"></div>
 
   <div class="cart-footer">
+    <div class="cart-summary-line">
+      <span>Productos (Mercado Pago):</span>
+      <span id="cartSubtotal">$0</span>
+    </div>
+    <div class="cart-summary-line">
+      <span>Despacho:</span>
+      <span id="cartShippingSummary">$0</span>
+    </div>
     <div class="cart-total-row">
-      <span>Total a pagar (CLP):</span>
+      <span>Total a pagar ahora (CLP):</span>
       <span class="cart-total-amount" id="cartTotal">$0</span>
     </div>
     <button class="mp-pay-btn" id="mpPayBtn" onclick="checkoutMercadoPago()" disabled>
@@ -883,12 +996,95 @@
     { id: 15, name: 'Sombras', category: 'Ojos', price: 1500, featured: true, image: 'https://drive.google.com/file/d/1Qt9o-vfFu8PD2BwBD2iw7mQGQW0HDJDY/view', emoji: '🎨' }
   ];
 
-  let currentCategory = 'Todos';
-  const formatCLP = n => n > 0 ? '$' + n.toLocaleString('es-CL') : 'Consultar precio ♡';
+  // ==========================================
+  // DESPACHO LÍNEA 5 ($0) + COURIER POR PAGAR
+  // ==========================================
+  const LINEA_5_STATIONS = [
+    'Plaza de Maipú', 'Santiago Bueras', 'Del Sol', 'Monte Tabor',
+    'Las Parcelas', 'Laguna Sur', 'Barrancas', 'Pudahuel',
+    'San Pablo', 'Lo Prado', 'Blanqueado', 'Gruta de Lourdes',
+    'Quinta Normal', 'Cumming', 'Santa Ana', 'Plaza de Armas'
+  ];
 
-  // ==========================================
-  // LÓGICA DEL CARRITO (CON LOCALSTORAGE)
-  // ==========================================
+  const METRO_DAYS = ['Miércoles', 'Viernes'];
+
+  const METRO_SLOTS = [
+    '10:00', '10:30', '11:00', '11:30',
+    '12:00', '12:30', '13:00', '13:30',
+    '14:00', '14:30', '15:00', '15:30', '16:00'
+  ];
+
+  const SHIPPING_STORAGE_KEY = 'modo_coquette_shipping_v2';
+  const CUSTOMER_STORAGE_KEY = 'modo_coquette_customer_v1';
+
+  let shippingState = Object.assign({
+    method: 'metro', // 'metro' | 'courier'
+    station: LINEA_5_STATIONS[0],
+    day: METRO_DAYS[0],
+    slot: METRO_SLOTS[0],
+    courier: 'Starken',
+    destination: ''
+  }, JSON.parse(localStorage.getItem(SHIPPING_STORAGE_KEY) || '{}'));
+
+  let customerState = Object.assign({
+    name: '',
+    phone: ''
+  }, JSON.parse(localStorage.getItem(CUSTOMER_STORAGE_KEY) || '{}'));
+
+  function normalizeChileMobile(raw) {
+    if (!raw) return null;
+    const digits = String(raw).replace(/\D/g, '');
+    let subscriber8 = '';
+    if (digits.length === 11 && digits.startsWith('569')) {
+      subscriber8 = digits.slice(3);
+    } else if (digits.length === 9 && digits.startsWith('9')) {
+      subscriber8 = digits.slice(1);
+    } else {
+      return null;
+    }
+    if (!/^\d{8}$/.test(subscriber8)) return null;
+    if (/^(\d)\1{7}$/.test(subscriber8)) return null;
+    return `+569${subscriber8}`;
+  }
+
+  function validateCustomer() {
+    const cleanName = (customerState.name || '').trim();
+    const normalizedPhone = normalizeChileMobile(customerState.phone);
+    return {
+      nameValid: cleanName.length >= 2,
+      phoneValid: Boolean(normalizedPhone),
+      normalizedPhone: normalizedPhone || ''
+    };
+  }
+
+  function saveShipping() {
+    localStorage.setItem(SHIPPING_STORAGE_KEY, JSON.stringify(shippingState));
+    updateSummaryTotals();
+  }
+
+  function saveCustomer() {
+    localStorage.setItem(CUSTOMER_STORAGE_KEY, JSON.stringify(customerState));
+    updateValidationUI();
+  }
+
+  function getShippingInfo() {
+    if (shippingState.method === 'courier') {
+      return {
+        method: 'courier',
+        cost: 0,
+        label: `${shippingState.courier} (Por pagar)${shippingState.destination ? ' - ' + shippingState.destination.trim() : ''}`
+      };
+    }
+    return {
+      method: 'metro',
+      cost: 0,
+      label: `Metro L5 ${shippingState.station} (${shippingState.day} ${shippingState.slot})`
+    };
+  }
+
+  let currentCategory = 'Todos';
+  const formatCLP = n => '$' + Number(n || 0).toLocaleString('es-CL');
+
   const CART_STORAGE_KEY = 'modo_coquette_cart_v1';
   let cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY)) || [];
 
@@ -963,18 +1159,156 @@
     saveCart();
   }
 
+  function updateSummaryTotals() {
+    const subtotal = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+    const shipping = getShippingInfo();
+
+    document.getElementById('cartSubtotal').textContent = formatCLP(subtotal);
+    document.getElementById('cartShippingSummary').textContent =
+      shipping.method === 'courier' ? `Por pagar (${shipping.courier})` : 'Gratis ($0)';
+    document.getElementById('cartTotal').textContent = formatCLP(subtotal);
+  }
+
+  function updateValidationUI() {
+    const payBtn = document.getElementById('mpPayBtn');
+    if (cart.length === 0) {
+      payBtn.disabled = true;
+      return;
+    }
+
+    const v = validateCustomer();
+    const nameInput = document.getElementById('custName');
+    const phoneInput = document.getElementById('custPhone');
+    const phoneErr = document.getElementById('phoneError');
+    const nameErr = document.getElementById('nameError');
+
+    if (nameInput && nameErr) {
+      const touchedName = (customerState.name || '').length > 0;
+      nameInput.classList.toggle('invalid', touchedName && !v.nameValid);
+      nameErr.textContent = (touchedName && !v.nameValid) ? 'Ingresa tu nombre y apellido.' : '';
+    }
+
+    if (phoneInput && phoneErr) {
+      const touchedPhone = (customerState.phone || '').length > 0;
+      phoneInput.classList.toggle('invalid', touchedPhone && !v.phoneValid);
+      phoneErr.textContent = (touchedPhone && !v.phoneValid)
+        ? 'Ingresa un celular válido de Chile: +569 seguido de 8 dígitos (ej: +56912345678).'
+        : '';
+    }
+
+    const destValid = shippingState.method !== 'courier' || (shippingState.destination || '').trim().length >= 2;
+    payBtn.disabled = !(v.nameValid && v.phoneValid && destValid);
+  }
+
+  function buildShippingAndCustomerHTML() {
+    const isMetro = shippingState.method === 'metro';
+
+    const stationsOptions = LINEA_5_STATIONS.map(st =>
+      `<option value="${st}" ${shippingState.station === st ? 'selected' : ''}>${st}</option>`
+    ).join('');
+
+    const daysOptions = METRO_DAYS.map(d =>
+      `<option value="${d}" ${shippingState.day === d ? 'selected' : ''}>${d}</option>`
+    ).join('');
+
+    const slotsOptions = METRO_SLOTS.map(s =>
+      `<option value="${s}" ${shippingState.slot === s ? 'selected' : ''}>${s} hrs</option>`
+    ).join('');
+
+    return `
+      <div class="shipping-box">
+        <div class="shipping-box-title">Tus datos de contacto ♡</div>
+        <div class="shipping-fields">
+          <label for="custName">Nombre completo (obligatorio):</label>
+          <input type="text" id="custName" placeholder="Ej: Valentina Pérez" value="${customerState.name || ''}"
+            oninput="customerState.name = this.value; saveCustomer();">
+          <div id="nameError" class="field-error"></div>
+
+          <label for="custPhone">Teléfono celular Chile +569 (obligatorio):</label>
+          <input type="tel" id="custPhone" placeholder="+56912345678" value="${customerState.phone || ''}"
+            oninput="customerState.phone = this.value; saveCustomer();">
+          <div class="field-hint">Formato: +569 y 8 dígitos. Si te equivocas, avísanos al +56951124287.</div>
+          <div id="phoneError" class="field-error"></div>
+        </div>
+      </div>
+
+      <div class="shipping-box">
+        <div class="shipping-box-title">Selecciona tu despacho ♡</div>
+        <div class="shipping-radio-group">
+          <div class="shipping-option" onclick="setShippingMethod('metro')">
+            <label>
+              <input type="radio" name="shipMethod" ${isMetro ? 'checked' : ''}>
+              <span>Metro Línea 5 (Mié y Vie · 10:00–16:00)</span>
+            </label>
+            <span class="shipping-tag">GRATIS</span>
+          </div>
+
+          <div class="shipping-option" onclick="setShippingMethod('courier')">
+            <label>
+              <input type="radio" name="shipMethod" ${!isMetro ? 'checked' : ''}>
+              <span>Starken / Bluexpress (Por pagar)</span>
+            </label>
+            <span class="shipping-tag">POR PAGAR</span>
+          </div>
+        </div>
+
+        ${isMetro ? `
+          <div class="shipping-fields">
+            <label for="metroStation">Estación Línea 5 (Plaza de Maipú a Plaza de Armas):</label>
+            <select id="metroStation" onchange="shippingState.station = this.value; saveShipping();">
+              ${stationsOptions}
+            </select>
+
+            <label for="metroDay">Día (Miércoles o Viernes):</label>
+            <select id="metroDay" onchange="shippingState.day = this.value; saveShipping();">
+              ${daysOptions}
+            </select>
+
+            <label for="metroSlot">Horario cada 30 min (10:00 a 16:00):</label>
+            <select id="metroSlot" onchange="shippingState.slot = this.value; saveShipping();">
+              ${slotsOptions}
+            </select>
+          </div>
+        ` : `
+          <div class="shipping-fields">
+            <label for="courierSelect">Selecciona courier (se paga al retirar/recibir):</label>
+            <select id="courierSelect" onchange="shippingState.courier = this.value; saveShipping();">
+              <option value="Starken" ${shippingState.courier === 'Starken' ? 'selected' : ''}>Starken (Por pagar)</option>
+              <option value="Bluexpress" ${shippingState.courier === 'Bluexpress' ? 'selected' : ''}>Bluexpress (Por pagar)</option>
+            </select>
+
+            <label for="courierDest">Sucursal o comuna de destino (obligatorio):</label>
+            <input type="text" id="courierDest" placeholder="Ej: Sucursal Maipú o ciudad destino..."
+              value="${shippingState.destination || ''}"
+              oninput="shippingState.destination = this.value; saveShipping(); updateValidationUI();">
+
+            <div class="field-hint">
+              No se cobra envío en esta web (solo productos). Calcula tu tarifa estimada antes en:
+            </div>
+            <div class="courier-calc-links">
+              <a href="https://www.starken.cl/cotizador" target="_blank" rel="noopener">Cotizador Starken ↗</a>
+              <a href="https://www.bluexpress.cl/" target="_blank" rel="noopener">Sitio Bluexpress ↗</a>
+            </div>
+          </div>
+        `}
+      </div>
+    `;
+  }
+
+  function setShippingMethod(method) {
+    shippingState.method = method;
+    saveShipping();
+    renderCart();
+  }
+
   function renderCart() {
     const listEl = document.getElementById('cartItemsList');
     const countEl = document.getElementById('cartCount');
-    const totalEl = document.getElementById('cartTotal');
     const payBtn = document.getElementById('mpPayBtn');
     const clearBtn = document.getElementById('cartClearBtn');
 
     const totalItems = cart.reduce((sum, item) => sum + item.qty, 0);
-    const totalAmount = cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
-
     countEl.textContent = totalItems;
-    totalEl.textContent = formatCLP(totalAmount);
 
     if (cart.length === 0) {
       listEl.innerHTML = `
@@ -985,13 +1319,13 @@
       `;
       payBtn.disabled = true;
       clearBtn.style.display = 'none';
+      updateSummaryTotals();
       return;
     }
 
-    payBtn.disabled = false;
     clearBtn.style.display = 'block';
 
-    listEl.innerHTML = cart.map(item => {
+    const itemsHTML = cart.map(item => {
       const thumbSrc = driveUrl(item.image);
       const thumbHTML = thumbSrc
         ? `<img src="${thumbSrc}" alt="${item.name}" onerror="this.outerHTML='${item.emoji}'">`
@@ -1013,13 +1347,30 @@
         </div>
       `;
     }).join('');
+
+    listEl.innerHTML = itemsHTML + buildShippingAndCustomerHTML();
+    updateSummaryTotals();
+    updateValidationUI();
   }
 
-  // ==========================================
-  // CONEXIÓN CON VERCEL -> MERCADO PAGO CHILE
-  // ==========================================
   async function checkoutMercadoPago() {
     if (cart.length === 0) return;
+
+    const v = validateCustomer();
+    if (!v.nameValid) {
+      alert('Por favor ingresa tu nombre completo ♡');
+      return;
+    }
+    if (!v.phoneValid) {
+      alert('Por favor ingresa un número de celular válido de Chile (+569 seguido de 8 dígitos) ♡');
+      return;
+    }
+
+    const shipping = getShippingInfo();
+    if (shipping.method === 'courier' && !(shippingState.destination || '').trim()) {
+      alert('Por favor indica la sucursal o comuna de destino para tu envío por pagar ♡');
+      return;
+    }
 
     const payBtn = document.getElementById('mpPayBtn');
     const originalText = payBtn.textContent;
@@ -1030,7 +1381,14 @@
       const response = await fetch('/api/crear-pago', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ items: cart })
+        body: JSON.stringify({
+          items: cart,
+          shipping,
+          customer: {
+            name: customerState.name.trim(),
+            phone: v.normalizedPhone
+          }
+        })
       });
 
       const data = await response.json();
@@ -1039,16 +1397,14 @@
         throw new Error(data.error || 'No se pudo iniciar el pago');
       }
 
-      // Redirigir al cliente a Checkout Pro de Mercado Pago
       window.location.href = data.init_point;
     } catch (error) {
       alert('Hubo un problema al conectar con Mercado Pago: ' + error.message);
-      payBtn.disabled = false;
+      updateValidationUI();
       payBtn.textContent = originalText;
     }
   }
 
-  // Verificar si el cliente vuelve de Mercado Pago (?pago=exitoso / fallido / pendiente)
   function checkPaymentStatus() {
     const params = new URLSearchParams(window.location.search);
     const status = params.get('pago');
@@ -1074,9 +1430,6 @@
     document.getElementById('paymentBanner').style.display = 'none';
   }
 
-  // ==========================================
-  // NAVEGACIÓN Y CATÁLOGO
-  // ==========================================
   function goPage(pageId, btnElement) {
     document.querySelectorAll('.mc-page').forEach(p => p.classList.remove('active'));
     document.getElementById('page-' + pageId).classList.add('active');
