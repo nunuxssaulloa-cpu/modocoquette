@@ -497,7 +497,7 @@
     top: 0;
     right: -100%;
     width: 100%;
-    max-width: 425px;
+    max-width: 430px;
     height: 100vh;
     background: var(--card-bg);
     border-left: 1px solid var(--line);
@@ -742,7 +742,7 @@
 
   .courier-calc-links {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     flex-wrap: wrap;
     margin-top: 4px;
   }
@@ -913,7 +913,7 @@
         Redes & Contacto
       </h2>
       <p style="font-size:13px; color:var(--muted); line-height:1.6;">
-        ¿Te gustó algo de nuestro catálogo o ingresaste mal tu número al pedir? Contáctanos directamente ♡
+        En caso de cualquier duda o consulta contactar directamente a nuestro teléfono o redes sociales ♡
       </p>
       <div class="contact-phone-highlight">
         📞 +56951124287
@@ -997,7 +997,7 @@
   ];
 
   // ==========================================
-  // DESPACHO LÍNEA 5 ($0) + COURIER POR PAGAR
+  // CALENDARIO PRÓXIMOS MIÉRCOLES Y VIERNES
   // ==========================================
   const LINEA_5_STATIONS = [
     'Plaza de Maipú', 'Santiago Bueras', 'Del Sol', 'Monte Tabor',
@@ -1006,30 +1006,95 @@
     'Quinta Normal', 'Cumming', 'Santa Ana', 'Plaza de Armas'
   ];
 
-  const METRO_DAYS = ['Miércoles', 'Viernes'];
-
   const METRO_SLOTS = [
     '10:00', '10:30', '11:00', '11:30',
     '12:00', '12:30', '13:00', '13:30',
     '14:00', '14:30', '15:00', '15:30', '16:00'
   ];
 
-  const SHIPPING_STORAGE_KEY = 'modo_coquette_shipping_v2';
-  const CUSTOMER_STORAGE_KEY = 'modo_coquette_customer_v1';
+  function getUpcomingWedFriDates(count = 10) {
+    const dates = [];
+    const now = new Date();
+    const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+    const dayNames = { 3: 'Miércoles', 5: 'Viernes' };
+
+    while (dates.length < count) {
+      const dow = cursor.getDay(); // 3 = Miércoles, 5 = Viernes
+      if (dow === 3 || dow === 5) {
+        const isToday =
+          cursor.getFullYear() === now.getFullYear() &&
+          cursor.getMonth() === now.getMonth() &&
+          cursor.getDate() === now.getDate();
+
+        // Si es hoy después de las 15:00 hrs, pasar al siguiente día disponible
+        if (!isToday || now.getHours() < 15) {
+          const yyyy = cursor.getFullYear();
+          const mm = String(cursor.getMonth() + 1).padStart(2, '0');
+          const dd = String(cursor.getDate()).padStart(2, '0');
+          const iso = `${yyyy}-${mm}-${dd}`;
+          const label = `${dayNames[dow]} ${cursor.getDate()} de ${months[cursor.getMonth()]}`;
+          dates.push({ iso, label });
+        }
+      }
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    return dates;
+  }
+
+  const UPCOMING_METRO_DATES = getUpcomingWedFriDates(10);
+
+  const SHIPPING_STORAGE_KEY = 'modo_coquette_shipping_v3';
+  const CUSTOMER_STORAGE_KEY = 'modo_coquette_customer_v2';
 
   let shippingState = Object.assign({
     method: 'metro', // 'metro' | 'courier'
     station: LINEA_5_STATIONS[0],
-    day: METRO_DAYS[0],
+    dateIso: UPCOMING_METRO_DATES[0]?.iso || '',
     slot: METRO_SLOTS[0],
-    courier: 'Starken',
-    destination: ''
+    courier: 'Starken'
   }, JSON.parse(localStorage.getItem(SHIPPING_STORAGE_KEY) || '{}'));
+
+  // Si la fecha guardada ya pasó, actualizar a la primera disponible
+  if (!UPCOMING_METRO_DATES.some(d => d.iso === shippingState.dateIso)) {
+    shippingState.dateIso = UPCOMING_METRO_DATES[0]?.iso || '';
+  }
 
   let customerState = Object.assign({
     name: '',
-    phone: ''
+    rut: '',
+    phone: '',
+    address: ''
   }, JSON.parse(localStorage.getItem(CUSTOMER_STORAGE_KEY) || '{}'));
+
+  // ==========================================
+  // VALIDACIÓN ESTÁNDAR RUT CHILE (MÓDULO 11) Y CELULAR +569
+  // ==========================================
+  function normalizeAndValidateRut(raw) {
+    if (!raw) return null;
+    const clean = String(raw).replace(/[^0-9kK]/g, '').toUpperCase();
+    if (clean.length < 8 || clean.length > 9) return null;
+
+    const body = clean.slice(0, -1);
+    const dv = clean.slice(-1);
+
+    if (!/^\d+$/.test(body)) return null;
+    if (/^(\d)\1+$/.test(body)) return null; // rechaza 11.111.111-1 o 22.222.222-2
+
+    let sum = 0;
+    let multiplier = 2;
+    for (let i = body.length - 1; i >= 0; i--) {
+      sum += parseInt(body[i], 10) * multiplier;
+      multiplier = multiplier === 7 ? 2 : multiplier + 1;
+    }
+
+    const remainder = 11 - (sum % 11);
+    const expectedDv = remainder === 11 ? '0' : remainder === 10 ? 'K' : String(remainder);
+    if (dv !== expectedDv) return null;
+
+    const formattedBody = body.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return `${formattedBody}-${dv}`;
+  }
 
   function normalizeChileMobile(raw) {
     if (!raw) return null;
@@ -1049,11 +1114,17 @@
 
   function validateCustomer() {
     const cleanName = (customerState.name || '').trim();
+    const formattedRut = normalizeAndValidateRut(customerState.rut);
     const normalizedPhone = normalizeChileMobile(customerState.phone);
+    const cleanAddress = (customerState.address || '').trim();
+
     return {
       nameValid: cleanName.length >= 2,
+      rutValid: Boolean(formattedRut),
+      formattedRut: formattedRut || '',
       phoneValid: Boolean(normalizedPhone),
-      normalizedPhone: normalizedPhone || ''
+      normalizedPhone: normalizedPhone || '',
+      addressValid: cleanAddress.length >= 5
     };
   }
 
@@ -1072,13 +1143,14 @@
       return {
         method: 'courier',
         cost: 0,
-        label: `${shippingState.courier} (Por pagar)${shippingState.destination ? ' - ' + shippingState.destination.trim() : ''}`
+        label: `${shippingState.courier} (Por pagar) - ${(customerState.address || '').trim()}`
       };
     }
+    const chosenDate = UPCOMING_METRO_DATES.find(d => d.iso === shippingState.dateIso) || UPCOMING_METRO_DATES[0];
     return {
       method: 'metro',
       cost: 0,
-      label: `Metro L5 ${shippingState.station} (${shippingState.day} ${shippingState.slot})`
+      label: `Metro L5 ${shippingState.station} · ${chosenDate ? chosenDate.label : ''} a las ${shippingState.slot} hrs`
     };
   }
 
@@ -1165,7 +1237,7 @@
 
     document.getElementById('cartSubtotal').textContent = formatCLP(subtotal);
     document.getElementById('cartShippingSummary').textContent =
-      shipping.method === 'courier' ? `Por pagar (${shipping.courier})` : 'Gratis ($0)';
+      shipping.method === 'courier' ? `Por pagar (${shippingState.courier})` : 'Gratis ($0)';
     document.getElementById('cartTotal').textContent = formatCLP(subtotal);
   }
 
@@ -1178,26 +1250,46 @@
 
     const v = validateCustomer();
     const nameInput = document.getElementById('custName');
+    const rutInput = document.getElementById('custRut');
     const phoneInput = document.getElementById('custPhone');
-    const phoneErr = document.getElementById('phoneError');
+    const addressInput = document.getElementById('custAddress');
+
     const nameErr = document.getElementById('nameError');
+    const rutErr = document.getElementById('rutError');
+    const phoneErr = document.getElementById('phoneError');
+    const addressErr = document.getElementById('addressError');
 
     if (nameInput && nameErr) {
-      const touchedName = (customerState.name || '').length > 0;
-      nameInput.classList.toggle('invalid', touchedName && !v.nameValid);
-      nameErr.textContent = (touchedName && !v.nameValid) ? 'Ingresa tu nombre y apellido.' : '';
+      const touched = (customerState.name || '').length > 0;
+      nameInput.classList.toggle('invalid', touched && !v.nameValid);
+      nameErr.textContent = (touched && !v.nameValid) ? 'Ingresa tu nombre y apellido.' : '';
+    }
+
+    if (rutInput && rutErr) {
+      const touched = (customerState.rut || '').length > 0;
+      rutInput.classList.toggle('invalid', touched && !v.rutValid);
+      rutErr.textContent = (touched && !v.rutValid)
+        ? 'RUT inválido. Ingresa un RUT chileno válido (ej: 12.345.678-5).'
+        : '';
     }
 
     if (phoneInput && phoneErr) {
-      const touchedPhone = (customerState.phone || '').length > 0;
-      phoneInput.classList.toggle('invalid', touchedPhone && !v.phoneValid);
-      phoneErr.textContent = (touchedPhone && !v.phoneValid)
+      const touched = (customerState.phone || '').length > 0;
+      phoneInput.classList.toggle('invalid', touched && !v.phoneValid);
+      phoneErr.textContent = (touched && !v.phoneValid)
         ? 'Ingresa un celular válido de Chile: +569 seguido de 8 dígitos (ej: +56912345678).'
         : '';
     }
 
-    const destValid = shippingState.method !== 'courier' || (shippingState.destination || '').trim().length >= 2;
-    payBtn.disabled = !(v.nameValid && v.phoneValid && destValid);
+    if (addressInput && addressErr) {
+      const touched = (customerState.address || '').length > 0;
+      addressInput.classList.toggle('invalid', touched && !v.addressValid);
+      addressErr.textContent = (touched && !v.addressValid)
+        ? 'Ingresa tu dirección completa (calle, número y comuna o sucursal).'
+        : '';
+    }
+
+    payBtn.disabled = !(v.nameValid && v.rutValid && v.phoneValid && v.addressValid);
   }
 
   function buildShippingAndCustomerHTML() {
@@ -1207,8 +1299,8 @@
       `<option value="${st}" ${shippingState.station === st ? 'selected' : ''}>${st}</option>`
     ).join('');
 
-    const daysOptions = METRO_DAYS.map(d =>
-      `<option value="${d}" ${shippingState.day === d ? 'selected' : ''}>${d}</option>`
+    const datesOptions = UPCOMING_METRO_DATES.map(d =>
+      `<option value="${d.iso}" ${shippingState.dateIso === d.iso ? 'selected' : ''}>${d.label}</option>`
     ).join('');
 
     const slotsOptions = METRO_SLOTS.map(s =>
@@ -1217,18 +1309,34 @@
 
     return `
       <div class="shipping-box">
-        <div class="shipping-box-title">Tus datos de contacto ♡</div>
+        <div class="shipping-box-title">Tus datos obligatorios ♡</div>
         <div class="shipping-fields">
           <label for="custName">Nombre completo (obligatorio):</label>
           <input type="text" id="custName" placeholder="Ej: Valentina Pérez" value="${customerState.name || ''}"
             oninput="customerState.name = this.value; saveCustomer();">
           <div id="nameError" class="field-error"></div>
 
+          <label for="custRut">RUT (obligatorio):</label>
+          <input type="text" id="custRut" placeholder="Ej: 12.345.678-5" value="${customerState.rut || ''}"
+            oninput="customerState.rut = this.value; saveCustomer();"
+            onblur="const f = normalizeAndValidateRut(this.value); if (f) { this.value = f; customerState.rut = f; saveCustomer(); }">
+          <div id="rutError" class="field-error"></div>
+
           <label for="custPhone">Teléfono celular Chile +569 (obligatorio):</label>
           <input type="tel" id="custPhone" placeholder="+56912345678" value="${customerState.phone || ''}"
-            oninput="customerState.phone = this.value; saveCustomer();">
-          <div class="field-hint">Formato: +569 y 8 dígitos. Si te equivocas, avísanos al +56951124287.</div>
+            oninput="customerState.phone = this.value; saveCustomer();"
+            onblur="const p = normalizeChileMobile(this.value); if (p) { this.value = p; customerState.phone = p; saveCustomer(); }">
           <div id="phoneError" class="field-error"></div>
+
+          <label for="custAddress">Dirección o sucursal de destino (obligatorio):</label>
+          <input type="text" id="custAddress" placeholder="Ej: Av. Pajaritos 1234, Maipú o Sucursal Starken..."
+            value="${customerState.address || ''}"
+            oninput="customerState.address = this.value; saveCustomer();">
+          <div id="addressError" class="field-error"></div>
+
+          <div class="field-hint">
+            En caso de cualquier duda o consulta contactar al +56951124287.
+          </div>
         </div>
       </div>
 
@@ -1259,9 +1367,9 @@
               ${stationsOptions}
             </select>
 
-            <label for="metroDay">Día (Miércoles o Viernes):</label>
-            <select id="metroDay" onchange="shippingState.day = this.value; saveShipping();">
-              ${daysOptions}
+            <label for="metroDate">Fecha disponible (solo próximos miércoles y viernes):</label>
+            <select id="metroDate" onchange="shippingState.dateIso = this.value; saveShipping();">
+              ${datesOptions}
             </select>
 
             <label for="metroSlot">Horario cada 30 min (10:00 a 16:00):</label>
@@ -1276,11 +1384,6 @@
               <option value="Starken" ${shippingState.courier === 'Starken' ? 'selected' : ''}>Starken (Por pagar)</option>
               <option value="Bluexpress" ${shippingState.courier === 'Bluexpress' ? 'selected' : ''}>Bluexpress (Por pagar)</option>
             </select>
-
-            <label for="courierDest">Sucursal o comuna de destino (obligatorio):</label>
-            <input type="text" id="courierDest" placeholder="Ej: Sucursal Maipú o ciudad destino..."
-              value="${shippingState.destination || ''}"
-              oninput="shippingState.destination = this.value; saveShipping(); updateValidationUI();">
 
             <div class="field-hint">
               No se cobra envío en esta web (solo productos). Calcula tu tarifa estimada antes en:
@@ -1361,17 +1464,20 @@
       alert('Por favor ingresa tu nombre completo ♡');
       return;
     }
+    if (!v.rutValid) {
+      alert('Por favor ingresa un RUT chileno válido ♡');
+      return;
+    }
     if (!v.phoneValid) {
       alert('Por favor ingresa un número de celular válido de Chile (+569 seguido de 8 dígitos) ♡');
       return;
     }
-
-    const shipping = getShippingInfo();
-    if (shipping.method === 'courier' && !(shippingState.destination || '').trim()) {
-      alert('Por favor indica la sucursal o comuna de destino para tu envío por pagar ♡');
+    if (!v.addressValid) {
+      alert('Por favor ingresa tu dirección o sucursal de destino ♡');
       return;
     }
 
+    const shipping = getShippingInfo();
     const payBtn = document.getElementById('mpPayBtn');
     const originalText = payBtn.textContent;
     payBtn.disabled = true;
@@ -1386,7 +1492,9 @@
           shipping,
           customer: {
             name: customerState.name.trim(),
-            phone: v.normalizedPhone
+            rut: v.formattedRut,
+            phone: v.normalizedPhone,
+            address: customerState.address.trim()
           }
         })
       });
