@@ -6,7 +6,9 @@ export default async function handler(req, res) {
   const accessToken = process.env.MP_ACCESS_TOKEN;
   const supabaseUrl = 'https://ayleykzuklyzoddjxthy.supabase.co';
   const supabaseKey =
-    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
+    process.env.MODO_COQUETTE_SUPABASE_KEY ||
+    process.env.SUPABASE_SECRET_KEY ||
+    process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!accessToken || !supabaseUrl || !supabaseKey) {
     return res.status(500).json({ error: 'Faltan variables de entorno en Vercel' });
