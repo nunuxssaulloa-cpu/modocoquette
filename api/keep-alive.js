@@ -1,5 +1,5 @@
 export default async function handler(req, res) {
-  const supabaseUrl = 'https://mdxycdlgulpylidfcpkq.supabase.co';
+  const supabaseUrl = 'https://ayleykzuklyzoddjxthy.supabase.co';
   const supabaseKey =
     process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
