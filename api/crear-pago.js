@@ -4,8 +4,11 @@ export default async function handler(req, res) {
   }
 
   const accessToken = process.env.MP_ACCESS_TOKEN;
-  if (!accessToken) {
-    return res.status(500).json({ error: 'Falta configurar MP_ACCESS_TOKEN en Vercel' });
+  const supabaseUrl = process.env.SUPABASE_URL;
+  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+  if (!accessToken || !supabaseUrl || !supabaseKey) {
+    return res.status(500).json({ error: 'Faltan variables de entorno en Vercel' });
   }
 
   try {
@@ -15,6 +18,49 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'El carrito está vacío' });
     }
 
+    const totalClp = items.reduce(
+      (sum, item) => sum + Math.round(Number(item.price)) * (parseInt(item.qty, 10) || 1),
+      0
+    );
+
+    // 1. Insertar pedido en Supabase como 'pendiente'
+    const sbResponse = await fetch(`${supabaseUrl}/rest/v1/pedidos`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        apikey: supabaseKey,
+        Authorization: `Bearer ${supabaseKey}`,
+        Prefer: 'return=representation',
+      },
+      body: JSON.stringify({
+        estado: 'pendiente',
+        total_clp: totalClp,
+        cliente_nombre: customer?.name || '',
+        cliente_rut: customer?.rut || '',
+        cliente_telefono: customer?.phone || '',
+        cliente_region: customer?.region || '',
+        cliente_comuna: customer?.comuna || '',
+        cliente_calle: customer?.street || '',
+        despacho_metodo: shipping?.method || '',
+        despacho_detalle: shipping?.label || '',
+        productos: items.map((i) => ({
+          id: i.id,
+          nombre: i.name,
+          cantidad: i.qty,
+          precio_unitario: i.price,
+        })),
+      }),
+    });
+
+    const sbData = await sbResponse.json();
+    if (!sbResponse.ok || !sbData?.[0]?.id) {
+      console.error('Error guardando en Supabase:', sbData);
+      return res.status(500).json({ error: 'No se pudo registrar el pedido previo al pago' });
+    }
+
+    const pedidoId = sbData[0].id;
+
+    // 2. Crear preferencia en Mercado Pago vinculada al pedidoId
     const mpItems = items.map((item) => ({
       id: String(item.id),
       title: String(item.name),
@@ -27,7 +73,7 @@ export default async function handler(req, res) {
     const host = req.headers.host;
     const baseUrl = `${protocol}://${host}`;
 
-    const response = await fetch('https://api.mercadopago.com/checkout/preferences', {
+    const mpResponse = await fetch('https://api.mercadopago.com/checkout/preferences', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -35,15 +81,8 @@ export default async function handler(req, res) {
       },
       body: JSON.stringify({
         items: mpItems,
-        metadata: {
-          customer_name: customer?.name || '',
-          customer_rut: customer?.rut || '',
-          customer_phone: customer?.phone || '',
-          customer_address: customer?.address || '',
-          shipping_method: shipping?.method || '',
-          shipping_detail: shipping?.label || '',
-          shipping_payment_mode: shipping?.method === 'courier' ? 'por_pagar' : 'gratis_metro_l5',
-        },
+        external_reference: pedidoId,
+        notification_url: `${baseUrl}/api/webhook-mp`,
         back_urls: {
           success: `${baseUrl}/?pago=exitoso`,
           failure: `${baseUrl}/?pago=fallido`,
@@ -54,14 +93,14 @@ export default async function handler(req, res) {
       }),
     });
 
-    const data = await response.json();
+    const mpData = await mpResponse.json();
 
-    if (!response.ok) {
-      console.error('Error de Mercado Pago:', data);
-      return res.status(response.status).json({ error: 'Error al crear la preferencia de pago' });
+    if (!mpResponse.ok) {
+      console.error('Error de Mercado Pago:', mpData);
+      return res.status(mpResponse.status).json({ error: 'Error al crear la preferencia de pago' });
     }
 
-    return res.status(200).json({ init_point: data.init_point });
+    return res.status(200).json({ init_point: mpData.init_point });
   } catch (error) {
     console.error('Error interno:', error);
     return res.status(500).json({ error: 'Error interno del servidor' });
