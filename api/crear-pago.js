@@ -4,8 +4,9 @@ export default async function handler(req, res) {
   }
 
   const accessToken = process.env.MP_ACCESS_TOKEN;
-  const supabaseUrl = process.env.SUPABASE_URL;
-  const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const supabaseUrl = 'https://mdxycdlgulpylidfcpkq.supabase.co';
+  const supabaseKey =
+    process.env.SUPABASE_SECRET_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!accessToken || !supabaseUrl || !supabaseKey) {
     return res.status(500).json({ error: 'Faltan variables de entorno en Vercel' });
@@ -23,7 +24,6 @@ export default async function handler(req, res) {
       0
     );
 
-    // 1. Insertar pedido en Supabase como 'pendiente'
     const sbResponse = await fetch(`${supabaseUrl}/rest/v1/pedidos`, {
       method: 'POST',
       headers: {
@@ -55,12 +55,12 @@ export default async function handler(req, res) {
     const sbData = await sbResponse.json();
     if (!sbResponse.ok || !sbData?.[0]?.id) {
       console.error('Error guardando en Supabase:', sbData);
-      return res.status(500).json({ error: 'No se pudo registrar el pedido previo al pago' });
+      const detalle = sbData?.message || sbData?.hint || JSON.stringify(sbData);
+      return res.status(500).json({ error: `Supabase: ${detalle}` });
     }
 
     const pedidoId = sbData[0].id;
 
-    // 2. Crear preferencia en Mercado Pago vinculada al pedidoId
     const mpItems = items.map((item) => ({
       id: String(item.id),
       title: String(item.name),
