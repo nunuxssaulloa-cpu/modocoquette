@@ -11,8 +11,11 @@ export default async function handler(req, res) {
     process.env.SUPABASE_SERVICE_ROLE_KEY;
 
   if (!accessToken || !supabaseUrl || !supabaseKey) {
+    console.error('[MODO_COQUETTE] Faltan variables de entorno en Vercel');
     return res.status(500).json({ error: 'Faltan variables de entorno en Vercel' });
   }
+
+  let pedidoId = null;
 
   try {
     const { items, shipping, customer } = req.body || {};
@@ -25,6 +28,12 @@ export default async function handler(req, res) {
       (sum, item) => sum + Math.round(Number(item.price)) * (parseInt(item.qty, 10) || 1),
       0
     );
+
+    console.log('[MODO_COQUETTE] Creando pedido pendiente', {
+      host: req.headers.host,
+      itemsCount: items.length,
+      totalClp,
+    });
 
     const sbResponse = await fetch(`${supabaseUrl}/rest/v1/pedidos`, {
       method: 'POST',
@@ -56,12 +65,13 @@ export default async function handler(req, res) {
 
     const sbData = await sbResponse.json();
     if (!sbResponse.ok || !sbData?.[0]?.id) {
-      console.error('Error guardando en Supabase:', sbData);
+      console.error('[MODO_COQUETTE] Error guardando en Supabase:', sbData);
       const detalle = sbData?.message || sbData?.hint || JSON.stringify(sbData);
       return res.status(500).json({ error: `Supabase: ${detalle}` });
     }
 
-    const pedidoId = sbData[0].id;
+    pedidoId = sbData[0].id;
+    console.log('[MODO_COQUETTE] Pedido creado en Supabase', { pedidoId });
 
     const mpItems = items.map((item) => ({
       id: String(item.id),
@@ -97,14 +107,41 @@ export default async function handler(req, res) {
 
     const mpData = await mpResponse.json();
 
-    if (!mpResponse.ok) {
-      console.error('Error de Mercado Pago:', mpData);
-      return res.status(mpResponse.status).json({ error: 'Error al crear la preferencia de pago' });
+    if (!mpResponse.ok || !mpData?.init_point) {
+      console.error('[MODO_COQUETTE] Error al crear preferencia en MP:', mpData);
+      await fetch(`${supabaseUrl}/rest/v1/pedidos?id=eq.${pedidoId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+        },
+        body: JSON.stringify({ estado: 'fallido' }),
+      });
+      return res.status(mpResponse.status || 500).json({
+        error: 'Error al crear la preferencia de pago',
+      });
     }
+
+    console.log('[MODO_COQUETTE] Preferencia MP generada', {
+      pedidoId,
+      preferenceId: mpData.id,
+    });
 
     return res.status(200).json({ init_point: mpData.init_point });
   } catch (error) {
-    console.error('Error interno:', error);
+    console.error('[MODO_COQUETTE] Error interno en crear-pago:', error);
+    if (pedidoId) {
+      await fetch(`${supabaseUrl}/rest/v1/pedidos?id=eq.${pedidoId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: supabaseKey,
+          Authorization: `Bearer ${supabaseKey}`,
+        },
+        body: JSON.stringify({ estado: 'fallido' }),
+      }).catch(() => {});
+    }
     return res.status(500).json({ error: 'Error interno del servidor' });
   }
 }
