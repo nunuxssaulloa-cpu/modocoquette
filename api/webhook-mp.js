@@ -14,7 +14,9 @@ export default async function handler(req, res) {
     const topic = req.query.topic || req.body?.type;
     const paymentId = req.query['data.id'] || req.body?.data?.id || req.query.id;
 
-    if (topic === 'payment' && paymentId) {
+    console.log('[MODO_COQUETTE] Webhook recibido', { topic, paymentId });
+
+    if (topic === 'payment' && paymentId && accessToken && supabaseKey) {
       const mpRes = await fetch(`https://api.mercadopago.com/v1/payments/${paymentId}`, {
         headers: { Authorization: `Bearer ${accessToken}` },
       });
@@ -22,27 +24,52 @@ export default async function handler(req, res) {
       if (mpRes.ok) {
         const payment = await mpRes.json();
         const pedidoId = payment.external_reference;
+        const mpStatus = payment.status;
 
-        if (payment.status === 'approved' && pedidoId) {
-          await fetch(`${supabaseUrl}/rest/v1/pedidos?id=eq.${pedidoId}`, {
-            method: 'PATCH',
-            headers: {
-              'Content-Type': 'application/json',
-              apikey: supabaseKey,
-              Authorization: `Bearer ${supabaseKey}`,
-            },
-            body: JSON.stringify({
-              estado: 'pagado',
-              mp_payment_id: String(payment.id),
-            }),
-          });
+        console.log('[MODO_COQUETTE] Detalle pago MP', {
+          paymentId: payment.id,
+          pedidoId,
+          mpStatus,
+          statusDetail: payment.status_detail,
+        });
+
+        if (pedidoId) {
+          let nuevoEstado = null;
+          if (mpStatus === 'approved') {
+            nuevoEstado = 'pagado';
+          } else if (mpStatus === 'rejected' || mpStatus === 'cancelled') {
+            nuevoEstado = 'fallido';
+          }
+
+          if (nuevoEstado) {
+            const patchRes = await fetch(`${supabaseUrl}/rest/v1/pedidos?id=eq.${pedidoId}`, {
+              method: 'PATCH',
+              headers: {
+                'Content-Type': 'application/json',
+                apikey: supabaseKey,
+                Authorization: `Bearer ${supabaseKey}`,
+              },
+              body: JSON.stringify({
+                estado: nuevoEstado,
+                mp_payment_id: String(payment.id),
+              }),
+            });
+
+            console.log('[MODO_COQUETTE] Estado actualizado en Supabase', {
+              pedidoId,
+              nuevoEstado,
+              ok: patchRes.ok,
+            });
+          }
         }
+      } else {
+        console.error('[MODO_COQUETTE] Error consultando pago en MP:', mpRes.status);
       }
     }
 
     return res.status(200).json({ received: true });
   } catch (error) {
-    console.error('Error en webhook MP:', error);
+    console.error('[MODO_COQUETTE] Error en webhook MP:', error);
     return res.status(200).json({ received: true });
   }
 }
