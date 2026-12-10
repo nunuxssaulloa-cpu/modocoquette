@@ -18,10 +18,50 @@ export default async function handler(req, res) {
   let pedidoId = null;
 
   try {
-    const { items, shipping, customer } = req.body || {};
+    const { items: rawItems, shipping, customer } = req.body || {};
 
-    if (!items || !Array.isArray(items) || items.length === 0) {
+    if (!rawItems || !Array.isArray(rawItems) || rawItems.length === 0) {
       return res.status(400).json({ error: 'El carrito está vacío' });
+    }
+
+    // Nunca confiar en el precio que manda el navegador: se lee desde Supabase
+    const productIds = [...new Set(rawItems.map((i) => parseInt(i.producto_id, 10)).filter(Number.isInteger))];
+    if (productIds.length === 0) {
+      return res.status(400).json({ error: 'Carrito inválido. Recarga la página e inténtalo de nuevo.' });
+    }
+
+    const catRes = await fetch(
+      `${supabaseUrl}/rest/v1/productos?id=in.(${productIds.join(',')})&select=id,nombre,precio,activo,agotado,variantes(id,nombre,agotado)`,
+      { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` } }
+    );
+    const catalog = await catRes.json();
+    if (!catRes.ok || !Array.isArray(catalog)) {
+      console.error('[MODO_COQUETTE] Error leyendo catálogo:', catalog);
+      return res.status(500).json({ error: 'No se pudo validar el carrito' });
+    }
+
+    const items = [];
+    for (const raw of rawItems) {
+      const p = catalog.find((x) => x.id === parseInt(raw.producto_id, 10));
+      const variants = p?.variantes || [];
+      const v = raw.variante_id != null ? variants.find((x) => x.id === parseInt(raw.variante_id, 10)) : null;
+      const qty = Math.min(50, Math.max(1, parseInt(raw.qty, 10) || 1));
+
+      if (!p || !p.activo || p.agotado || !(p.precio > 0) || (raw.variante_id != null && !v) || v?.agotado) {
+        const nombre = p ? p.nombre : 'Un producto';
+        return res.status(409).json({ error: `${nombre} ya no está disponible. Recarga la página para actualizar tu bolsa.` });
+      }
+
+      const tono = v && v.nombre && v.nombre !== 'Único' ? (/^\d+$/.test(v.nombre) ? `Tono ${v.nombre}` : v.nombre) : '';
+      items.push({
+        id: v ? `${p.id}-${v.id}` : String(p.id),
+        producto_id: p.id,
+        variante_id: v ? v.id : null,
+        name: tono ? `${p.nombre} - ${tono}` : p.nombre,
+        tono,
+        price: p.precio,
+        qty,
+      });
     }
 
     const totalClp = items.reduce(
@@ -55,7 +95,9 @@ export default async function handler(req, res) {
         despacho_metodo: shipping?.method || '',
         despacho_detalle: shipping?.label || '',
         productos: items.map((i) => ({
-          id: i.id,
+          id: i.producto_id,
+          variante_id: i.variante_id,
+          tono: i.tono,
           nombre: i.name,
           cantidad: i.qty,
           precio_unitario: i.price,

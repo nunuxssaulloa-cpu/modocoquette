@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Modo Coquette ♡ — Admin</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@400;600&display=swap');
+
+  :root {
+    --bg: #fbf3ef;
+    --card-bg: #fffaf7;
+    --pink-soft: #f5e1dd;
+    --pink: #dca9a8;
+    --rose: #a66d70;
+    --dark: #70494a;
+    --muted: #987b77;
+    --line: #ead5d0;
+    --ok: #4f7a5a;
+    --err: #b03a2e;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--dark);
+    font-size: 14px;
+  }
+
+  h1, h2, h3 { font-family: 'Playfair Display', serif; font-weight: 400; }
+
+  button, input, select, textarea { font-family: inherit; font-size: 13px; color: var(--dark); }
+
+  .btn {
+    background: var(--rose);
+    color: #fff;
+    border: none;
+    border-radius: 20px;
+    padding: 8px 16px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: background 0.2s;
+  }
+  .btn:hover { background: var(--dark); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn.light { background: var(--pink-soft); color: var(--dark); border: 1px solid var(--pink); }
+  .btn.light:hover { background: var(--pink); }
+  .btn.danger { background: #fff; color: var(--err); border: 1px solid #e3b7b1; }
+  .btn.danger:hover { background: #fbe9e6; }
+  .btn.small { padding: 5px 10px; font-size: 12px; }
+
+  input[type=text], input[type=number], input[type=email], input[type=password], select, textarea {
+    width: 100%;
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 10px;
+    padding: 8px 10px;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus { border-color: var(--rose); }
+  textarea { resize: vertical; min-height: 54px; }
+  label.f { display: block; font-size: 11px; color: var(--muted); margin-bottom: 3px; }
+
+  /* Login */
+  #loginView {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .login-card {
+    background: var(--card-bg);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: 32px 28px;
+    width: 100%;
+    max-width: 380px;
+    box-shadow: 0 10px 30px rgba(112, 73, 74, 0.08);
+  }
+  .login-card h1 { text-align: center; margin-bottom: 4px; }
+  .login-card p.sub { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+  .login-card .row { margin-bottom: 12px; }
+  .login-card .btn { width: 100%; padding: 11px; margin-top: 6px; }
+  .msg { font-size: 12px; margin-top: 10px; min-height: 16px; }
+  .msg.err { color: var(--err); }
+  .msg.ok { color: var(--ok); }
+
+  /* App */
+  #appView { display: none; }
+  header.top {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--card-bg);
+    border-bottom: 1px solid var(--line);
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  header.top h1 { font-size: 20px; flex: 1; min-width: 180px; }
+  header.top .who { font-size: 12px; color: var(--muted); }
+  .tabs { display: flex; gap: 6px; padding: 14px 20px 0; max-width: 1180px; margin: 0 auto; flex-wrap: wrap; }
+  .tabs button {
+    border: 1px solid var(--pink);
+    background: var(--card-bg);
+    border-radius: 20px;
+    padding: 7px 16px;
+    cursor: pointer;
+  }
+  .tabs button.active { background: var(--rose); color: #fff; border-color: var(--rose); }
+
+  main { max-width: 1180px; margin: 0 auto; padding: 16px 20px 60px; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .toolbar input[type=text] { max-width: 280px; }
+  .toolbar select { max-width: 200px; }
+  .toolbar .count { color: var(--muted); font-size: 12px; margin-left: auto; }
+
+  .prod {
+    background: var(--card-bg);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    margin-bottom: 14px;
+    overflow: hidden;
+  }
+  .prod.dirty { border-color: var(--rose); box-shadow: 0 0 0 2px rgba(166, 109, 112, 0.15); }
+  .prod-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    cursor: pointer;
+  }
+  .prod-head .thumb {
+    width: 48px; height: 48px; border-radius: 10px; background: var(--pink-soft);
+    overflow: hidden; display: flex; align-items: center; justify-content: center; font-size: 22px; flex-shrink: 0;
+  }
+  .prod-head .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .prod-head .info { flex: 1; min-width: 0; }
+  .prod-head .name { font-family: 'Playfair Display', serif; font-size: 16px; }
+  .prod-head .meta { font-size: 12px; color: var(--muted); }
+  .pill {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase;
+    padding: 3px 8px; border-radius: 12px; margin-left: 6px; vertical-align: middle;
+  }
+  .pill.out { background: var(--dark); color: #fff; }
+  .pill.hidden { background: #e8e2e1; color: #6b5c5a; }
+  .pill.feat { background: var(--pink-soft); color: var(--rose); border: 1px solid var(--pink); }
+  .chev { color: var(--muted); font-size: 18px; transition: transform 0.2s; }
+  .prod.open .chev { transform: rotate(90deg); }
+
+  .prod-body { display: none; padding: 4px 16px 16px; border-top: 1px solid var(--line); }
+  .prod.open .prod-body { display: block; }
+
+  .fields { display: grid; grid-template-columns: 2fr 1fr 1fr 70px 70px; gap: 10px; margin-top: 12px; }
+  .fields .wide { grid-column: 1 / -1; }
+  .checks { display: flex; gap: 18px; flex-wrap: wrap; margin: 12px 0 4px; }
+  .checks label { display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 13px; }
+  .checks input { width: 16px; height: 16px; accent-color: var(--rose); }
+  .hint { font-size: 11px; color: var(--muted); }
+
+  .actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; align-items: center; }
+
+  .vars-title { margin: 18px 0 8px; font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .vars { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .var {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .var.out { opacity: 0.65; }
+  .var .img {
+    height: 130px; border-radius: 8px; background: var(--pink-soft); overflow: hidden;
+    display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  .var .img img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .var .img .tag { position: absolute; top: 5px; left: 5px; }
+  .var .row { display: flex; gap: 4px; align-items: center; }
+  .var .row .btn { flex: 1; padding: 4px 0; }
+  .var label.chk { font-size: 12px; display: flex; gap: 5px; align-items: center; cursor: pointer; }
+  .var label.chk input { accent-color: var(--rose); }
+
+  .drop {
+    border: 2px dashed var(--pink);
+    border-radius: 12px;
+    padding: 16px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 12px;
+    cursor: pointer;
+    background: #fff;
+    display: flex; align-items: center; justify-content: center; min-height: 130px;
+  }
+  .drop.over { background: var(--pink-soft); border-color: var(--rose); }
+
+  .card {
+    background: var(--card-bg);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 20px; margin-bottom: 6px; }
+  .card p { color: var(--muted); font-size: 13px; line-height: 1.6; margin-bottom: 10px; }
+  .log {
+    background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 10px;
+    font-family: Consolas, monospace; font-size: 12px; max-height: 300px; overflow: auto; white-space: pre-wrap;
+  }
+
+  table.orders { width: 100%; border-collapse: collapse; background: #fff; border-radius: 12px; overflow: hidden; }
+  table.orders th, table.orders td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 12px; vertical-align: top; }
+  table.orders th { background: var(--pink-soft); font-weight: 600; }
+  .st { font-weight: 600; text-transform: uppercase; font-size: 10px; padding: 3px 7px; border-radius: 10px; }
+  .st.pagado { background: #e1efe3; color: var(--ok); }
+  .st.pendiente { background: #fbf0d9; color: #8a6a1f; }
+  .st.fallido { background: #fbe3e0; color: var(--err); }
+
+  #toast {
+    position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
+    background: var(--dark); color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 13px;
+    transition: transform 0.25s; z-index: 999; max-width: 90vw;
+  }
+  #toast.show { transform: translateX(-50%) translateY(0); }
+  #toast.err { background: var(--err); }
+
+  @media (max-width: 760px) {
+    .fields { grid-template-columns: 1fr 1fr; }
+    .fields .name-f { grid-column: 1 / -1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="loginView">
+  <form class="login-card" id="loginForm">
+    <div style="text-align:center; font-size:28px;">🎀</div>
+    <h1>Modo Coquette</h1>
+    <p class="sub">Panel de administración</p>
+    <div class="row">
+      <label class="f" for="email">Correo</label>
+      <input type="email" id="email" autocomplete="username" value="modocoquete@gmail.com" required>
+    </div>
+    <div class="row">
+      <label class="f" for="password">Contraseña</label>
+      <input type="password" id="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn" type="submit" id="loginBtn">Entrar ♡</button>
+    <div class="msg" id="loginMsg"></div>
+  </form>
+</section>
+
+<!-- ============ APP ============ -->
+<section id="appView">
+  <header class="top">
+    <h1>🎀 Admin Modo Coquette</h1>
+    <span class="who" id="whoAmI"></span>
+    <a class="btn light small" href="/" target="_blank" style="text-decoration:none;">Ver tienda ↗</a>
+    <button class="btn light small" onclick="logout()">Salir</button>
+  </header>
+
+  <nav class="tabs">
+    <button class="active" data-tab="productos">Productos</button>
+    <button data-tab="importar">Importar fotos</button>
+    <button data-tab="pedidos">Pedidos</button>
+    <button data-tab="cuenta">Mi cuenta</button>
+  </nav>
+
+  <main>
+    <!-- Productos -->
+    <div class="panel active" id="panel-productos">
+      <div class="toolbar">
+        <input type="text" id="search" placeholder="Buscar producto..." oninput="renderProducts()">
+        <select id="filter" onchange="renderProducts()">
+          <option value="all">Todos</option>
+          <option value="available">Disponibles</option>
+          <option value="out">Agotados</option>
+          <option value="hidden">Ocultos</option>
+          <option value="noprice">Sin precio</option>
+        </select>
+        <button class="btn" onclick="createProduct()">+ Nuevo producto</button>
+        <span class="count" id="count"></span>
+      </div>
+      <div id="productList"></div>
+    </div>
+
+    <!-- Importar -->
+    <div class="panel" id="panel-importar">
+      <div class="card">
+        <h2>Importación masiva de fotos</h2>
+        <p>
+          Elige la carpeta <b>fotos-iniciales</b>. Dentro debe haber una subcarpeta por producto con el
+          mismo identificador del producto (por ejemplo <code>labial-dup-maybelline</code>), y cada foto con el nombre
+          <code>01__NombreDelTono.jpeg</code>. Por cada producto que encuentre, <b>reemplaza todos sus tonos</b> por las fotos de la carpeta.
+          La carpeta <code>_sitio</code> sube el logo.
+        </p>
+        <input type="file" id="folderInput" webkitdirectory directory multiple style="display:none" onchange="previewImport(this.files)">
+        <div class="actions">
+          <button class="btn light" onclick="document.getElementById('folderInput').click()">Elegir carpeta…</button>
+          <button class="btn" id="importBtn" onclick="runImport()" disabled>Importar</button>
+        </div>
+        <div class="log" id="importLog" style="margin-top:12px;">Aún no eliges una carpeta.</div>
+      </div>
+    </div>
+
+    <!-- Pedidos -->
+    <div class="panel" id="panel-pedidos">
+      <div class="toolbar">
+        <button class="btn light" onclick="loadOrders()">Actualizar</button>
+        <span class="count">Últimos 50 pedidos</span>
+      </div>
+      <div id="ordersBox"></div>
+    </div>
+
+    <!-- Cuenta -->
+    <div class="panel" id="panel-cuenta">
+      <div class="card" style="max-width:420px;">
+        <h2>Cambiar contraseña</h2>
+        <p>Mínimo 8 caracteres.</p>
+        <label class="f" for="newPass">Nueva contraseña</label>
+        <input type="password" id="newPass" autocomplete="new-password">
+        <label class="f" for="newPass2" style="margin-top:8px;">Repetir contraseña</label>
+        <input type="password" id="newPass2" autocomplete="new-password">
+        <div class="actions"><button class="btn" onclick="changePassword()">Guardar contraseña</button></div>
+        <div class="msg" id="passMsg"></div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = 'https://ayleykzuklyzoddjxthy.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_SRn9aMgAJmWPDEYh2bgGKA_mnyEGp2q';
+  const BUCKET = 'productos';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+  let products = [];
+  const openIds = new Set();
+  const dirty = new Set();
+
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const formatCLP = n => '$' + Number(n || 0).toLocaleString('es-CL');
+
+  function toast(text, isErr = false) {
+    const t = $('toast');
+    t.textContent = text;
+    t.className = isErr ? 'err show' : 'show';
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.className = isErr ? 'err' : '', 2600);
+  }
+
+  function slugify(s) {
+    return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'producto';
+  }
+
+  function toneLabel(name) {
+    if (!name || name === 'Único') return 'Único';
+    return /^\d+$/.test(name) ? `Tono ${name}` : name;
+  }
+
+  // ================= AUTH =================
+  $('loginForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const msg = $('loginMsg');
+    msg.className = 'msg';
+    msg.textContent = 'Entrando…';
+    $('loginBtn').disabled = true;
+    const { error } = await sb.auth.signInWithPassword({
+      email: $('email').value.trim(),
+      password: $('password').value
+    });
+    $('loginBtn').disabled = false;
+    if (error) {
+      msg.className = 'msg err';
+      msg.textContent = error.message === 'Invalid login credentials' ? 'Correo o contraseña incorrectos.' : error.message;
+      return;
+    }
+    $('password').value = '';
+    await enterApp();
+  });
+
+  async function enterApp() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) {
+      $('loginView').style.display = 'flex';
+      $('appView').style.display = 'none';
+      return;
+    }
+    const { data: isAdmin, error } = await sb.rpc('is_admin');
+    if (error || !isAdmin) {
+      await sb.auth.signOut();
+      $('loginView').style.display = 'flex';
+      $('appView').style.display = 'none';
+      $('loginMsg').className = 'msg err';
+      $('loginMsg').textContent = 'Esta cuenta no tiene permisos de administración.';
+      return;
+    }
+    $('whoAmI').textContent = session.user.email;
+    $('loginView').style.display = 'none';
+    $('appView').style.display = 'block';
+    await loadProducts();
+  }
+
+  async function logout() {
+    if (dirty.size && !confirm('Tienes cambios sin guardar. ¿Salir igual?')) return;
+    await sb.auth.signOut();
+    location.reload();
+  }
+
+  async function changePassword() {
+    const p1 = $('newPass').value, p2 = $('newPass2').value, msg = $('passMsg');
+    msg.className = 'msg err';
+    if (p1.length < 8) { msg.textContent = 'La contraseña debe tener al menos 8 caracteres.'; return; }
+    if (p1 !== p2) { msg.textContent = 'Las contraseñas no coinciden.'; return; }
+    const { error } = await sb.auth.updateUser({ password: p1 });
+    if (error) { msg.textContent = error.message; return; }
+    $('newPass').value = $('newPass2').value = '';
+    msg.className = 'msg ok';
+    msg.textContent = 'Contraseña actualizada ♡';
+  }
+
+  // ================= TABS =================
+  document.querySelectorAll('.tabs button').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('.tabs button').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    $('panel-' + b.dataset.tab).classList.add('active');
+    if (b.dataset.tab === 'pedidos') loadOrders();
+  }));
+
+  // ================= PRODUCTOS =================
+  async function loadProducts() {
+    const { data, error } = await sb.from('productos')
+      .select('*, variantes(*)')
+      .order('orden').order('id')
+      .order('orden', { referencedTable: 'variantes' })
+      .order('id', { referencedTable: 'variantes' });
+    if (error) { toast('Error cargando productos: ' + error.message, true); return; }
+    products = data;
+    dirty.clear();
+    renderProducts();
+  }
+
+  function categories() {
+    return [...new Set(['Labios', 'Rostro', 'Ojos', 'Accesorios', 'Perfumes', 'Cuidado personal', ...products.map(p => p.categoria)])];
+  }
+
+  function renderProducts() {
+    const q = $('search').value.toLowerCase();
+    const f = $('filter').value;
+    const list = products.filter(p => {
+      if (q && !(p.nombre + ' ' + p.categoria + ' ' + p.slug).toLowerCase().includes(q)) return false;
+      if (f === 'available') return p.activo && !p.agotado && p.precio > 0;
+      if (f === 'out') return p.agotado;
+      if (f === 'hidden') return !p.activo;
+      if (f === 'noprice') return !(p.precio > 0);
+      return true;
+    });
+    $('count').textContent = `${list.length} de ${products.length} productos`;
+    $('productList').innerHTML = `<datalist id="catList">${categories().map(c => `<option value="${esc(c)}">`).join('')}</datalist>` +
+      (list.map(productHTML).join('') || '<p class="hint">No hay productos con ese filtro.</p>');
+  }
+
+  function productHTML(p) {
+    const first = p.variantes[0];
+    const thumb = first?.imagen_url ? `<img src="${esc(first.imagen_url)}" alt="">` : esc(p.emoji);
+    const open = openIds.has(p.id);
+    const outTones = p.variantes.filter(v => v.agotado).length;
+    return `
+    <div class="prod ${open ? 'open' : ''} ${dirty.has(p.id) ? 'dirty' : ''}" id="prod-${p.id}">
+      <div class="prod-head" onclick="toggleOpen(${p.id})">
+        <div class="thumb">${thumb}</div>
+        <div class="info">
+          <div class="name">${esc(p.nombre)}
+            ${p.agotado ? '<span class="pill out">Agotado</span>' : ''}
+            ${!p.activo ? '<span class="pill hidden">Oculto</span>' : ''}
+            ${p.destacado ? '<span class="pill feat">Destacado</span>' : ''}
+          </div>
+          <div class="meta">${esc(p.categoria)} · ${p.precio > 0 ? formatCLP(p.precio) : 'sin precio'} ·
+            ${p.variantes.length} ${p.variantes.length === 1 ? 'foto/tono' : 'tonos'}${outTones ? ` (${outTones} agotados)` : ''}</div>
+        </div>
+        <span class="chev">›</span>
+      </div>
+      <div class="prod-body">
+        <div class="fields">
+          <div class="name-f"><label class="f">Nombre</label>
+            <input type="text" value="${esc(p.nombre)}" oninput="setField(${p.id}, 'nombre', this.value)"></div>
+          <div><label class="f">Categoría</label>
+            <input type="text" list="catList" value="${esc(p.categoria)}" oninput="setField(${p.id}, 'categoria', this.value)"></div>
+          <div><label class="f">Precio por unidad (CLP)</label>
+            <input type="number" min="0" step="100" value="${p.precio}" oninput="setField(${p.id}, 'precio', parseInt(this.value || '0', 10))"></div>
+          <div><label class="f">Emoji</label>
+            <input type="text" value="${esc(p.emoji)}" oninput="setField(${p.id}, 'emoji', this.value)"></div>
+          <div><label class="f">Orden</label>
+            <input type="number" value="${p.orden}" oninput="setField(${p.id}, 'orden', parseInt(this.value || '0', 10))"></div>
+          <div class="wide"><label class="f">Descripción</label>
+            <textarea oninput="setField(${p.id}, 'descripcion', this.value)">${esc(p.descripcion)}</textarea></div>
+        </div>
+        <div class="checks">
+          <label><input type="checkbox" ${p.agotado ? 'checked' : ''} onchange="setField(${p.id}, 'agotado', this.checked)"> Agotado (todo el producto)</label>
+          <label><input type="checkbox" ${p.activo ? 'checked' : ''} onchange="setField(${p.id}, 'activo', this.checked)"> Visible en la tienda</label>
+          <label><input type="checkbox" ${p.destacado ? 'checked' : ''} onchange="setField(${p.id}, 'destacado', this.checked)"> Destacado en inicio</label>
+        </div>
+        <div class="hint">Un producto sin precio (0) se muestra como agotado. Identificador: <code>${esc(p.slug)}</code></div>
+        <div class="actions">
+          <button class="btn" onclick="saveProduct(${p.id})">Guardar cambios</button>
+          <button class="btn light" onclick="discard(${p.id})">Descartar</button>
+          <span style="flex:1"></span>
+          <button class="btn danger small" onclick="deleteProduct(${p.id})">Eliminar producto</button>
+        </div>
+
+        <div class="vars-title">
+          Tonos / fotos <span class="hint">(cada tono se agrega al carro por separado, al mismo precio)</span>
+        </div>
+        <div class="vars">
+          ${p.variantes.map((v, i) => variantHTML(p, v, i)).join('')}
+          <label class="drop" ondragover="event.preventDefault(); this.classList.add('over')" ondragleave="this.classList.remove('over')"
+                 ondrop="event.preventDefault(); this.classList.remove('over'); addVariants(${p.id}, event.dataTransfer.files)">
+            <input type="file" accept="image/jpeg,image/png,image/webp" multiple style="display:none" onchange="addVariants(${p.id}, this.files)">
+            <span>＋ Agregar tonos<br>(arrastra o haz clic;<br>una foto = un tono)</span>
+          </label>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function variantHTML(p, v, i) {
+    return `
+      <div class="var ${v.agotado ? 'out' : ''}">
+        <div class="img">
+          ${v.imagen_url ? `<img src="${esc(v.imagen_url)}" alt="" loading="lazy">` : esc(p.emoji)}
+          ${v.agotado ? '<span class="pill out tag">Agotado</span>' : ''}
+        </div>
+        <input type="text" value="${esc(v.nombre)}" placeholder="Nombre del tono" title="Nombre del tono (ej: 01, Rosa, Único)"
+               onchange="updateVariant(${v.id}, { nombre: this.value.trim() })">
+        <label class="chk"><input type="checkbox" ${v.agotado ? 'checked' : ''} onchange="updateVariant(${v.id}, { agotado: this.checked })"> Agotado</label>
+        <div class="row">
+          <button class="btn light small" title="Mover a la izquierda" onclick="moveVariant(${p.id}, ${i}, -1)" ${i === 0 ? 'disabled' : ''}>◀</button>
+          <button class="btn light small" title="Mover a la derecha" onclick="moveVariant(${p.id}, ${i}, 1)" ${i === p.variantes.length - 1 ? 'disabled' : ''}>▶</button>
+          <label class="btn light small" title="Cambiar foto" style="text-align:center;">📷
+            <input type="file" accept="image/jpeg,image/png,image/webp" style="display:none" onchange="replacePhoto(${p.id}, ${v.id}, this.files[0])">
+          </label>
+          <button class="btn danger small" title="Eliminar tono" onclick="deleteVariant(${v.id})">✕</button>
+        </div>
+      </div>`;
+  }
+
+  function toggleOpen(id) {
+    openIds.has(id) ? openIds.delete(id) : openIds.add(id);
+    document.getElementById('prod-' + id)?.classList.toggle('open');
+  }
+
+  function setField(id, field, value) {
+    const p = products.find(x => x.id === id);
+    p[field] = value;
+    dirty.add(id);
+    document.getElementById('prod-' + id)?.classList.add('dirty');
+  }
+
+  async function discard(id) {
+    dirty.delete(id);
+    await loadProducts();
+  }
+
+  async function saveProduct(id) {
+    const p = products.find(x => x.id === id);
+    if (!p.nombre.trim()) { toast('El nombre no puede quedar vacío', true); return; }
+    if (!(p.precio >= 0)) { toast('Precio inválido', true); return; }
+    const { error } = await sb.from('productos').update({
+      nombre: p.nombre.trim(),
+      categoria: (p.categoria || '').trim() || 'Rostro',
+      precio: p.precio,
+      descripcion: p.descripcion || '',
+      emoji: p.emoji || '🎀',
+      orden: p.orden || 0,
+      agotado: p.agotado,
+      activo: p.activo,
+      destacado: p.destacado
+    }).eq('id', id);
+    if (error) { toast('No se pudo guardar: ' + error.message, true); return; }
+    dirty.delete(id);
+    toast('Guardado ♡');
+    renderProducts();
+  }
+
+  async function createProduct() {
+    const nombre = prompt('Nombre del nuevo producto:');
+    if (!nombre || !nombre.trim()) return;
+    let slug = slugify(nombre);
+    if (products.some(p => p.slug === slug)) slug += '-' + Date.now().toString(36);
+    const orden = Math.max(0, ...products.map(p => p.orden || 0)) + 1;
+    const { data, error } = await sb.from('productos')
+      .insert({ nombre: nombre.trim(), slug, precio: 0, agotado: true, orden })
+      .select('*, variantes(*)').single();
+    if (error) { toast('No se pudo crear: ' + error.message, true); return; }
+    products.push(data);
+    openIds.add(data.id);
+    $('search').value = '';
+    $('filter').value = 'all';
+    renderProducts();
+    document.getElementById('prod-' + data.id)?.scrollIntoView({ behavior: 'smooth' });
+    toast('Producto creado. Agrega precio y fotos, y desmarca "Agotado" para venderlo.');
+  }
+
+  async function deleteProduct(id) {
+    const p = products.find(x => x.id === id);
+    if (!confirm(`¿Eliminar "${p.nombre}" y sus ${p.variantes.length} fotos? Esto no se puede deshacer.`)) return;
+    const paths = p.variantes.map(v => v.imagen_path).filter(Boolean);
+    const { error } = await sb.from('productos').delete().eq('id', id);
+    if (error) { toast('No se pudo eliminar: ' + error.message, true); return; }
+    if (paths.length) await sb.storage.from(BUCKET).remove(paths);
+    products = products.filter(x => x.id !== id);
+    renderProducts();
+    toast('Producto eliminado');
+  }
+
+  // ================= TONOS / FOTOS =================
+  async function uploadImage(slug, file) {
+    const ext = (file.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg');
+    const path = `${slug}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    const { error } = await sb.storage.from(BUCKET).upload(path, file, {
+      contentType: file.type || 'image/jpeg',
+      cacheControl: '31536000',
+      upsert: false
+    });
+    if (error) throw error;
+    const { data } = sb.storage.from(BUCKET).getPublicUrl(path);
+    return { path, url: data.publicUrl };
+  }
+
+  function toneNameFromFile(name) {
+    let base = name.replace(/\.[^.]+$/, '');
+    const m = base.match(/^\d+__(.+)$/);
+    if (m) return m[1];
+    return /^WhatsApp Image/i.test(base) ? '' : base;
+  }
+
+  async function addVariants(productId, fileList) {
+    const files = [...fileList].filter(f => /^image\//.test(f.type));
+    if (!files.length) return;
+    const p = products.find(x => x.id === productId);
+    let orden = Math.max(0, ...p.variantes.map(v => v.orden || 0));
+    toast(`Subiendo ${files.length} foto(s)…`);
+    for (const file of files) {
+      try {
+        const { path, url } = await uploadImage(p.slug, file);
+        const nombre = toneNameFromFile(file.name) || String(p.variantes.length + 1).padStart(2, '0');
+        const { data, error } = await sb.from('variantes')
+          .insert({ producto_id: productId, nombre, imagen_url: url, imagen_path: path, orden: ++orden })
+          .select().single();
+        if (error) throw error;
+        p.variantes.push(data);
+      } catch (err) {
+        toast(`Error subiendo ${file.name}: ${err.message}`, true);
+      }
+    }
+    openIds.add(productId);
+    renderProducts();
+    toast('Fotos agregadas ♡');
+  }
+
+  async function replacePhoto(productId, variantId, file) {
+    if (!file) return;
+    const p = products.find(x => x.id === productId);
+    const v = p.variantes.find(x => x.id === variantId);
+    try {
+      const { path, url } = await uploadImage(p.slug, file);
+      const { error } = await sb.from('variantes').update({ imagen_url: url, imagen_path: path }).eq('id', variantId);
+      if (error) throw error;
+      if (v.imagen_path) await sb.storage.from(BUCKET).remove([v.imagen_path]);
+      v.imagen_url = url;
+      v.imagen_path = path;
+      renderProducts();
+      toast('Foto cambiada ♡');
+    } catch (err) {
+      toast('No se pudo cambiar la foto: ' + err.message, true);
+    }
+  }
+
+  async function updateVariant(variantId, changes) {
+    const { error } = await sb.from('variantes').update(changes).eq('id', variantId);
+    if (error) { toast('No se pudo guardar: ' + error.message, true); return; }
+    for (const p of products) {
+      const v = p.variantes.find(x => x.id === variantId);
+      if (v) Object.assign(v, changes);
+    }
+    renderProducts();
+    toast('Guardado ♡');
+  }
+
+  async function deleteVariant(variantId) {
+    const p = products.find(x => x.variantes.some(v => v.id === variantId));
+    const v = p.variantes.find(x => x.id === variantId);
+    if (!confirm(`¿Eliminar el tono "${toneLabel(v.nombre)}" de ${p.nombre}?`)) return;
+    const { error } = await sb.from('variantes').delete().eq('id', variantId);
+    if (error) { toast('No se pudo eliminar: ' + error.message, true); return; }
+    if (v.imagen_path) await sb.storage.from(BUCKET).remove([v.imagen_path]);
+    p.variantes = p.variantes.filter(x => x.id !== variantId);
+    renderProducts();
+    toast('Tono eliminado');
+  }
+
+  async function moveVariant(productId, index, delta) {
+    const p = products.find(x => x.id === productId);
+    const j = index + delta;
+    if (j < 0 || j >= p.variantes.length) return;
+    [p.variantes[index], p.variantes[j]] = [p.variantes[j], p.variantes[index]];
+    const updates = p.variantes.map((v, i) => ({ id: v.id, orden: i + 1 }));
+    p.variantes.forEach((v, i) => v.orden = i + 1);
+    renderProducts();
+    for (const u of updates) {
+      const { error } = await sb.from('variantes').update({ orden: u.orden }).eq('id', u.id);
+      if (error) { toast('No se pudo reordenar: ' + error.message, true); return; }
+    }
+  }
+
+  // ================= IMPORTACIÓN MASIVA =================
+  let importPlan = null;
+
+  function previewImport(fileList) {
+    const files = [...fileList].filter(f => /\.(jpe?g|png|webp)$/i.test(f.name));
+    const groups = {};
+    let logo = null;
+    for (const f of files) {
+      const parts = (f.webkitRelativePath || f.name).split('/');
+      if (parts.length < 2) continue;
+      const folder = parts[parts.length - 2];
+      if (folder === '_sitio') { if (/^logo\./i.test(f.name)) logo = f; continue; }
+      (groups[folder] ||= []).push(f);
+    }
+    const lines = [];
+    const plan = [];
+    for (const [slug, fs] of Object.entries(groups).sort()) {
+      fs.sort((a, b) => a.name.localeCompare(b.name, 'es', { numeric: true }));
+      const p = products.find(x => x.slug === slug);
+      if (!p) { lines.push(`⚠ ${slug}: no existe un producto con ese identificador (se omite)`); continue; }
+      plan.push({ product: p, files: fs });
+      lines.push(`✓ ${p.nombre}: ${fs.length} foto(s) → ${fs.map(f => toneLabel(toneNameFromFile(f.name))).join(', ')}`);
+    }
+    if (logo) lines.push('✓ Logo del sitio');
+    importPlan = { plan, logo };
+    $('importLog').textContent = lines.join('\n') || 'No encontré fotos con el formato esperado.';
+    $('importBtn').disabled = !plan.length && !logo;
+  }
+
+  async function runImport() {
+    if (!importPlan) return;
+    const total = importPlan.plan.length;
+    if (!confirm(`Se reemplazarán los tonos de ${total} producto(s). ¿Continuar?`)) return;
+    $('importBtn').disabled = true;
+    const log = $('importLog');
+    const write = s => { log.textContent += '\n' + s; log.scrollTop = log.scrollHeight; };
+    log.textContent = 'Importando…';
+
+    if (importPlan.logo) {
+      const { error } = await sb.storage.from(BUCKET).upload('sitio/logo' + importPlan.logo.name.slice(importPlan.logo.name.lastIndexOf('.')).toLowerCase(),
+        importPlan.logo, { upsert: true, contentType: importPlan.logo.type, cacheControl: '3600' });
+      write(error ? `✗ Logo: ${error.message}` : '✓ Logo subido');
+    }
+
+    for (const { product: p, files } of importPlan.plan) {
+      try {
+        const nuevas = [];
+        let orden = 0;
+        for (const f of files) {
+          const { path, url } = await uploadImage(p.slug, f);
+          nuevas.push({ producto_id: p.id, nombre: toneNameFromFile(f.name) || 'Único', imagen_url: url, imagen_path: path, orden: ++orden });
+        }
+        const oldPaths = p.variantes.map(v => v.imagen_path).filter(Boolean);
+        const del = await sb.from('variantes').delete().eq('producto_id', p.id);
+        if (del.error) throw del.error;
+        const ins = await sb.from('variantes').insert(nuevas);
+        if (ins.error) throw ins.error;
+        if (oldPaths.length) await sb.storage.from(BUCKET).remove(oldPaths);
+        write(`✓ ${p.nombre}: ${nuevas.length} tono(s)`);
+      } catch (err) {
+        write(`✗ ${p.nombre}: ${err.message}`);
+      }
+    }
+    write('\nListo ♡');
+    importPlan = null;
+    await loadProducts();
+  }
+
+  // ================= PEDIDOS =================
+  async function loadOrders() {
+    const box = $('ordersBox');
+    box.innerHTML = '<p class="hint">Cargando…</p>';
+    const { data, error } = await sb.from('pedidos').select('*').order('created_at', { ascending: false }).limit(50);
+    if (error) { box.innerHTML = `<p class="msg err">${esc(error.message)}</p>`; return; }
+    if (!data.length) { box.innerHTML = '<p class="hint">Aún no hay pedidos.</p>'; return; }
+    box.innerHTML = `<div style="overflow-x:auto;"><table class="orders">
+      <tr><th>Fecha</th><th>Estado</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Despacho</th></tr>
+      ${data.map(o => `<tr>
+        <td>${new Date(o.created_at).toLocaleString('es-CL')}</td>
+        <td><span class="st ${esc(o.estado)}">${esc(o.estado)}</span></td>
+        <td>${esc(o.cliente_nombre)}<br><span class="hint">${esc(o.cliente_telefono)} · ${esc(o.cliente_rut)}</span></td>
+        <td>${(o.productos || []).map(i => `${esc(i.cantidad)} × ${esc(i.nombre)}`).join('<br>')}</td>
+        <td>${formatCLP(o.total_clp)}</td>
+        <td>${esc(o.despacho_detalle)}<br><span class="hint">${esc(o.cliente_calle)}, ${esc(o.cliente_comuna)}</span></td>
+      </tr>`).join('')}
+    </table></div>`;
+  }
+
+  window.addEventListener('beforeunload', e => { if (dirty.size) { e.preventDefault(); e.returnValue = ''; } });
+
+  enterApp();
+</script>
+</body>
+</html>

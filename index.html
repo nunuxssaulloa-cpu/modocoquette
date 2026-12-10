@@ -328,6 +328,96 @@
     color: var(--rose);
   }
 
+  .car-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--pink);
+    background: rgba(255, 250, 247, 0.92);
+    color: var(--dark);
+    font-size: 20px;
+    line-height: 1;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+    box-shadow: 0 3px 10px rgba(112, 73, 74, 0.15);
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .car-btn:hover { background: var(--rose); color: #fff; }
+  .car-btn.prev { left: 8px; }
+  .car-btn.next { right: 8px; }
+
+  .car-dots {
+    position: absolute;
+    bottom: 8px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 5px;
+    z-index: 2;
+  }
+
+  .car-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.85);
+    border: 1px solid var(--pink);
+  }
+
+  .car-dots span.on { background: var(--rose); border-color: var(--rose); }
+
+  .soldout-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: var(--dark);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 5px 10px;
+    border-radius: 20px;
+    z-index: 2;
+  }
+
+  .photo-box.is-soldout img { filter: grayscale(0.55) opacity(0.7); }
+
+  .p-tone {
+    font-size: 12px;
+    color: var(--muted);
+    margin: -2px 0 8px;
+  }
+
+  .p-tone b { color: var(--dark); font-weight: 600; }
+
+  .add-cart-btn:disabled {
+    background: #eee5e3;
+    color: var(--muted);
+    border-color: var(--line);
+    cursor: not-allowed;
+  }
+
+  .catalog-loading {
+    grid-column: 1 / -1;
+    text-align: center;
+    color: var(--muted);
+    padding: 30px;
+  }
+
+  .cart-item-tone {
+    font-size: 11px;
+    color: var(--muted);
+  }
+
   .p-details {
     padding: 16px;
     text-align: center;
@@ -893,14 +983,7 @@
       </select>
     </div>
 
-    <div class="categories" id="mcCategories">
-      <button class="active" onclick="setCategory('Todos', this)">Todos</button>
-      <button onclick="setCategory('Labios', this)">Labios</button>
-      <button onclick="setCategory('Rostro', this)">Rostro</button>
-      <button onclick="setCategory('Ojos', this)">Ojos</button>
-      <button onclick="setCategory('Accesorios', this)">Accesorios</button>
-      <button onclick="setCategory('Perfumes', this)">Perfumes</button>
-    </div>
+    <div class="categories" id="mcCategories"></div>
 
     <div class="grid" id="catalogGrid"></div>
   </section>
@@ -968,6 +1051,7 @@
   </div>
 </aside>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
   function driveUrl(url) {
     if (!url) return '';
@@ -975,25 +1059,65 @@
     return match ? `https://lh3.googleusercontent.com/d/${match[1]}` : url;
   }
 
+  function esc(s) {
+    return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
   const logoDriveLink = 'https://drive.google.com/file/d/1WnH9Qxmqn9FP4NZ5jzOhUzDpuOiuhBoS/view';
 
-  const products = [
-    { id: 1, name: 'Rubor', category: 'Rostro', price: 2000, featured: true, image: 'https://drive.google.com/file/d/11ltPFqy5VrSEAio2WACvDpcvvKuO8ZUD/view', emoji: '🌸' },
-    { id: 2, name: 'Polvo de Hadas', category: 'Rostro', price: 1800, featured: false, image: 'https://drive.google.com/file/d/1_e_gfT6q_ZXCzs2wrogcsrddiQyZHXhI/view', emoji: '✨' },
-    { id: 3, name: 'Polvo Banana', category: 'Rostro', price: 2000, featured: false, image: 'https://drive.google.com/file/d/13Ijgm6mAL32rrSFtSWkECdKX8Jt4LGjx/view', emoji: '💛' },
-    { id: 4, name: 'Perfume dup Valentino', category: 'Perfumes', price: 1800, featured: false, image: 'https://drive.google.com/file/d/19-4-NE8WVUqobl0iBqY_61EsVtNSd2yw/view', emoji: '🎀' },
-    { id: 5, name: 'Perfume dup La Vie Est Belle', category: 'Perfumes', price: 1800, featured: true, image: 'https://drive.google.com/file/d/11pqtcqoOZQmS16EQK7WNBWwkULD1O9WB/view', emoji: '🌷' },
-    { id: 6, name: 'Lip Oil Miel Hidratante', category: 'Labios', price: 1500, featured: true, image: 'https://drive.google.com/file/d/1UvCmKsm3Ix4dxQN_oY48a9qHPBMDNs4t/view', emoji: '🍯' },
-    { id: 7, name: 'Labial dup Maybelline', category: 'Labios', price: 1800, featured: false, image: 'https://drive.google.com/file/d/1cq5FwASrLDI6neP23KJp6RkMIAbxFhhI/view', emoji: '💄' },
-    { id: 8, name: 'Iluminador dup Sheglam', category: 'Rostro', price: 2500, featured: true, image: 'https://drive.google.com/file/d/1CZW7BSFA_hfh274Rkoiq_raOe5yk225d/view', emoji: '🌟' },
-    { id: 9, name: 'Glossy Mágico', category: 'Labios', price: 2000, featured: false, image: 'https://drive.google.com/file/d/15yjuIkqvfCBZ7Sc4o6NyzpsdOuWhRITE/view', emoji: '✨' },
-    { id: 10, name: 'Gloss dup Maybelline', category: 'Labios', price: 1500, featured: false, image: 'https://drive.google.com/file/d/1e3_psLLjWdbWNzgGlnQFmSZl20sraFOO/view', emoji: '💋' },
-    { id: 11, name: 'Esponjas', category: 'Accesorios', price: 900, featured: false, image: 'https://drive.google.com/file/d/1YgJxrQeBk28dKcclr9pGhSFWR_q3QHGB/view', emoji: '🩷' },
-    { id: 12, name: 'Encrespador', category: 'Accesorios', price: 1500, featured: true, image: 'https://drive.google.com/file/d/1KAJPdBbulXaGeKoCryv5W7FAYLq3ePCb/view', emoji: '♡' },
-    { id: 13, name: 'Base Mate', category: 'Rostro', price: 2500, featured: false, image: 'https://drive.google.com/file/d/15sYpjt6NWnlDRKspWNdYD7beU7-oD3s8/view', emoji: '🧴' },
-    { id: 14, name: 'Base dup Maybelline', category: 'Rostro', price: 3500, featured: false, image: 'https://drive.google.com/file/d/1AUh4AICdjKb-TuaNnXTBIZ4Qt2gFKk04/view', emoji: '🤎' },
-    { id: 15, name: 'Sombras', category: 'Ojos', price: 1500, featured: true, image: 'https://drive.google.com/file/d/1Qt9o-vfFu8PD2BwBD2iw7mQGQW0HDJDY/view', emoji: '🎨' }
-  ];
+  // ==========================================
+  // CATÁLOGO DESDE SUPABASE (clave pública, solo lectura)
+  // ==========================================
+  const SUPABASE_URL = 'https://ayleykzuklyzoddjxthy.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_SRn9aMgAJmWPDEYh2bgGKA_mnyEGp2q';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+    auth: { persistSession: false }
+  });
+
+  let products = [];
+  const variantIndex = {}; // productId -> índice del tono que se está mostrando
+
+  async function loadProducts() {
+    const { data, error } = await sb
+      .from('productos')
+      .select('id, nombre, categoria, descripcion, precio, destacado, agotado, emoji, orden, variantes(id, nombre, imagen_url, agotado, orden)')
+      .eq('activo', true)
+      .order('orden')
+      .order('orden', { referencedTable: 'variantes' });
+
+    if (error) throw error;
+
+    products = (data || []).map(p => ({
+      id: p.id,
+      name: p.nombre,
+      category: p.categoria,
+      description: p.descripcion,
+      price: p.precio,
+      featured: p.destacado,
+      soldOut: p.agotado,
+      emoji: p.emoji || '🎀',
+      variants: (p.variantes || []).map(v => ({ id: v.id, name: v.nombre, image: v.imagen_url, soldOut: v.agotado }))
+    }));
+  }
+
+  function toneLabel(name) {
+    if (!name || name === 'Único') return '';
+    return /^\d+$/.test(name) ? `Tono ${name}` : name;
+  }
+
+  function currentVariant(p) {
+    if (!p.variants.length) return null;
+    const i = variantIndex[p.id] || 0;
+    return p.variants[((i % p.variants.length) + p.variants.length) % p.variants.length];
+  }
+
+  function isProductSoldOut(p) {
+    return p.soldOut || !(p.price > 0) || (p.variants.length > 0 && p.variants.every(v => v.soldOut));
+  }
+
+  function isVariantAvailable(p, v) {
+    return !isProductSoldOut(p) && !(v && v.soldOut);
+  }
 
   // ==========================================
   // TODAS LAS 16 REGIONES Y COMUNAS DE CHILE
@@ -1234,8 +1358,27 @@
   let currentCategory = 'Todos';
   const formatCLP = n => '$' + Number(n || 0).toLocaleString('es-CL');
 
-  const CART_STORAGE_KEY = 'modo_coquette_cart_v1';
-  let cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY)) || [];
+  const CART_STORAGE_KEY = 'modo_coquette_cart_v2'; // v2: cada tono es un ítem distinto
+  let cart = JSON.parse(localStorage.getItem(CART_STORAGE_KEY) || '[]') || [];
+  localStorage.removeItem('modo_coquette_cart_v1');
+
+  // Actualiza precios/nombres del carro guardado con los datos actuales y quita lo agotado
+  function syncCartWithCatalog() {
+    cart = cart.filter(item => {
+      const p = products.find(x => x.id === item.productId);
+      if (!p) return false;
+      const v = item.variantId ? p.variants.find(x => x.id === item.variantId) : null;
+      if (item.variantId && !v) return false;
+      if (!isVariantAvailable(p, v)) return false;
+      item.name = p.name;
+      item.tone = toneLabel(v?.name);
+      item.price = p.price;
+      item.image = v?.image || '';
+      item.emoji = p.emoji;
+      return true;
+    });
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+  }
 
   function saveCart() {
     localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
@@ -1259,16 +1402,22 @@
   function addToCart(productId, btnEl) {
     const product = products.find(p => p.id === productId);
     if (!product) return;
+    const variant = currentVariant(product);
+    if (!isVariantAvailable(product, variant)) return;
 
-    const existing = cart.find(item => item.id === productId);
+    const key = `${product.id}-${variant ? variant.id : 0}`;
+    const existing = cart.find(item => item.key === key);
     if (existing) {
       existing.qty += 1;
     } else {
       cart.push({
-        id: product.id,
+        key,
+        productId: product.id,
+        variantId: variant ? variant.id : null,
         name: product.name,
+        tone: toneLabel(variant?.name),
         price: product.price,
-        image: product.image,
+        image: variant?.image || '',
         emoji: product.emoji,
         qty: 1
       });
@@ -1287,8 +1436,8 @@
     }
   }
 
-  function updateQty(productId, delta) {
-    const index = cart.findIndex(item => item.id === productId);
+  function updateQty(key, delta) {
+    const index = cart.findIndex(item => item.key === key);
     if (index === -1) return;
 
     cart[index].qty += delta;
@@ -1298,8 +1447,8 @@
     saveCart();
   }
 
-  function removeFromCart(productId) {
-    cart = cart.filter(item => item.id !== productId);
+  function removeFromCart(key) {
+    cart = cart.filter(item => item.key !== key);
     saveCart();
   }
 
@@ -1527,22 +1676,24 @@
     const itemsHTML = cart.map(item => {
       const thumbSrc = driveUrl(item.image);
       const thumbHTML = thumbSrc
-        ? `<img src="${thumbSrc}" alt="${item.name}" onerror="this.outerHTML='${item.emoji}'">`
-        : item.emoji;
+        ? `<img src="${esc(thumbSrc)}" alt="${esc(item.name)}" onerror="this.replaceWith(document.createTextNode('${esc(item.emoji)}'))">`
+        : esc(item.emoji);
+      const key = esc(item.key);
 
       return `
         <div class="cart-item">
           <div class="cart-item-thumb">${thumbHTML}</div>
           <div class="cart-item-info">
-            <div class="cart-item-title">${item.name}</div>
+            <div class="cart-item-title">${esc(item.name)}</div>
+            ${item.tone ? `<div class="cart-item-tone">${esc(item.tone)}</div>` : ''}
             <div class="cart-item-price">${formatCLP(item.price * item.qty)}</div>
             <div class="qty-controls">
-              <button onclick="updateQty(${item.id}, -1)" aria-label="Restar">−</button>
+              <button onclick="updateQty('${key}', -1)" aria-label="Restar">−</button>
               <span>${item.qty}</span>
-              <button onclick="updateQty(${item.id}, 1)" aria-label="Sumar">+</button>
+              <button onclick="updateQty('${key}', 1)" aria-label="Sumar">+</button>
             </div>
           </div>
-          <button class="cart-remove" onclick="removeFromCart(${item.id})" title="Eliminar">✕</button>
+          <button class="cart-remove" onclick="removeFromCart('${key}')" title="Eliminar">✕</button>
         </div>
       `;
     }).join('');
@@ -1584,7 +1735,8 @@
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          items: cart,
+          // El servidor vuelve a leer precios y stock desde Supabase
+          items: cart.map(i => ({ producto_id: i.productId, variante_id: i.variantId, qty: i.qty })),
           shipping,
           customer: {
             name: customerState.name.trim(),
@@ -1648,28 +1800,74 @@
   }
 
   function createCardHTML(p) {
-    const imgSrc = driveUrl(p.image);
+    const v = currentVariant(p);
+    const n = p.variants.length;
+    const idx = n ? p.variants.indexOf(v) : 0;
+    const imgSrc = driveUrl(v?.image || '');
+    const available = isVariantAvailable(p, v);
+    const productSoldOut = isProductSoldOut(p);
+    const emojiSpan = `<span class='photo-placeholder'>${esc(p.emoji)}</span>`;
     const mediaHTML = imgSrc
-      ? `<img src="${imgSrc}" alt="${p.name}" loading="lazy" onerror="this.outerHTML='<span class=\\'photo-placeholder\\'>${p.emoji}</span>'">`
-      : `<span class="photo-placeholder">${p.emoji}</span>`;
+      ? `<img src="${esc(imgSrc)}" alt="${esc(p.name)} ${esc(toneLabel(v?.name))}" loading="lazy" onerror="this.outerHTML=&quot;${emojiSpan}&quot;">`
+      : emojiSpan;
+    const tone = toneLabel(v?.name);
 
     return `
-      <article class="product-card">
-        <div class="photo-box">
+      <article class="product-card" data-pid="${p.id}">
+        <div class="photo-box ${available ? '' : 'is-soldout'}" data-swipe="${p.id}">
           ${mediaHTML}
+          ${available ? '' : `<span class="soldout-badge">${productSoldOut ? 'Agotado' : 'Tono agotado'}</span>`}
+          ${n > 1 ? `
+            <button class="car-btn prev" onclick="shiftVariant(${p.id}, -1)" aria-label="Tono anterior">‹</button>
+            <button class="car-btn next" onclick="shiftVariant(${p.id}, 1)" aria-label="Tono siguiente">›</button>
+            <div class="car-dots">${p.variants.map((_, i) => `<span class="${i === idx ? 'on' : ''}"></span>`).join('')}</div>
+          ` : ''}
         </div>
         <div class="p-details">
           <div>
-            <div class="p-cat">${p.category}</div>
-            <div class="p-name">${p.name}</div>
-            <div class="p-price">${formatCLP(p.price)}</div>
+            <div class="p-cat">${esc(p.category)}</div>
+            <div class="p-name">${esc(p.name)}</div>
+            ${tone ? `<div class="p-tone"><b>${esc(tone)}</b>${n > 1 ? ` · ${idx + 1} de ${n}` : ''}</div>` : ''}
+            <div class="p-price">${p.price > 0 ? formatCLP(p.price) : '&nbsp;'}</div>
           </div>
-          <button class="add-cart-btn" onclick="addToCart(${p.id}, this)">
-            Agregar al carrito ♡
+          <button class="add-cart-btn" onclick="addToCart(${p.id}, this)" ${available ? '' : 'disabled'}>
+            ${available ? 'Agregar al carrito ♡' : (productSoldOut ? 'Agotado' : 'Tono agotado')}
           </button>
         </div>
       </article>
     `;
+  }
+
+  function shiftVariant(productId, delta) {
+    const p = products.find(x => x.id === productId);
+    if (!p || p.variants.length < 2) return;
+    const n = p.variants.length;
+    variantIndex[productId] = (((variantIndex[productId] || 0) + delta) % n + n) % n;
+    document.querySelectorAll(`.product-card[data-pid="${productId}"]`).forEach(el => {
+      el.outerHTML = createCardHTML(p);
+    });
+  }
+
+  // Deslizar con el dedo en celular para cambiar de tono
+  let touchStartX = null;
+  document.addEventListener('touchstart', e => {
+    const box = e.target.closest('[data-swipe]');
+    touchStartX = box ? e.touches[0].clientX : null;
+  }, { passive: true });
+  document.addEventListener('touchend', e => {
+    const box = e.target.closest('[data-swipe]');
+    if (!box || touchStartX === null) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 40) shiftVariant(Number(box.dataset.swipe), dx < 0 ? 1 : -1);
+    touchStartX = null;
+  }, { passive: true });
+
+  function renderCategories() {
+    const cats = ['Todos', ...new Set(products.map(p => p.category).filter(Boolean))];
+    if (!cats.includes(currentCategory)) currentCategory = 'Todos';
+    document.getElementById('mcCategories').innerHTML = cats.map(c =>
+      `<button class="${c === currentCategory ? 'active' : ''}" data-cat="${esc(c)}" onclick="setCategory(this.dataset.cat, this)">${esc(c)}</button>`
+    ).join('');
   }
 
   function setCategory(cat, btn) {
@@ -1688,6 +1886,7 @@
       (p.name + ' ' + p.category).toLowerCase().includes(query)
     );
 
+    if (sort === 'default') list.sort((a, b) => isProductSoldOut(a) - isProductSoldOut(b));
     if (sort === 'low') list.sort((a, b) => (a.price || 999999) - (b.price || 999999));
     if (sort === 'high') list.sort((a, b) => b.price - a.price);
     if (sort === 'name') list.sort((a, b) => a.name.localeCompare(b.name));
@@ -1698,17 +1897,36 @@
       : '<p style="grid-column:1/-1; text-align:center; color:#987b77; padding:30px;">No encontramos productos con esa búsqueda ♡</p>';
   }
 
-  function initStore() {
+  async function initStore() {
     if (logoDriveLink) {
       const logoEl = document.getElementById('logoImg');
       logoEl.src = driveUrl(logoDriveLink);
       logoEl.style.display = 'block';
       document.getElementById('logoFallback').style.display = 'none';
     }
-    document.getElementById('featuredGrid').innerHTML = products.filter(p => p.featured).map(createCardHTML).join('');
+    const loadingHTML = '<p class="catalog-loading">Cargando productos ♡</p>';
+    document.getElementById('featuredGrid').innerHTML = loadingHTML;
+    document.getElementById('catalogGrid').innerHTML = loadingHTML;
+    checkPaymentStatus();
+
+    try {
+      await loadProducts();
+    } catch (err) {
+      console.error('[MODO_COQUETTE] Error cargando catálogo', err);
+      const msg = '<p class="catalog-loading">No pudimos cargar el catálogo. Recarga la página en un momento ♡</p>';
+      document.getElementById('featuredGrid').innerHTML = msg;
+      document.getElementById('catalogGrid').innerHTML = msg;
+      renderCart();
+      return;
+    }
+
+    syncCartWithCatalog();
+    document.getElementById('featuredGrid').innerHTML = products
+      .filter(p => p.featured && !isProductSoldOut(p))
+      .map(createCardHTML).join('');
+    renderCategories();
     renderCatalog();
     renderCart();
-    checkPaymentStatus();
   }
 
   initStore();
