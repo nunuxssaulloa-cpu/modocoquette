@@ -490,6 +490,7 @@
         <div class="info">
           <div class="name">${esc(p.nombre)}
             ${p.agotado ? '<span class="pill out">Agotado</span>' : ''}
+            ${!p.agotado && !(p.precio > 0) ? '<span class="pill out" title="En la tienda aparece agotado hasta que tenga precio">Sin precio → se ve agotado</span>' : ''}
             ${!p.activo ? '<span class="pill hidden">Oculto</span>' : ''}
             ${p.destacado ? '<span class="pill feat">Destacado</span>' : ''}
           </div>
@@ -518,7 +519,7 @@
           <label><input type="checkbox" ${p.activo ? 'checked' : ''} onchange="setField(${p.id}, 'activo', this.checked)"> Visible en la tienda</label>
           <label><input type="checkbox" ${p.destacado ? 'checked' : ''} onchange="setField(${p.id}, 'destacado', this.checked)"> Destacado en inicio</label>
         </div>
-        <div class="hint">Un producto sin precio (0) se muestra como agotado. Identificador: <code>${esc(p.slug)}</code></div>
+        <div class="hint" style="${!(p.precio > 0) ? 'color:var(--err);font-weight:600;' : ''}">Un producto con precio $0 se muestra como AGOTADO en la tienda aunque desmarques "Agotado". Recuerda presionar "Guardar cambios". Identificador: <code>${esc(p.slug)}</code></div>
         <div class="actions">
           <button class="btn" onclick="saveProduct(${p.id})">Guardar cambios</button>
           <button class="btn light" onclick="discard(${p.id})">Descartar</button>
@@ -596,7 +597,11 @@
     }).eq('id', id);
     if (error) { toast('No se pudo guardar: ' + error.message, true); return; }
     dirty.delete(id);
-    toast('Guardado ♡');
+    if (!p.agotado && p.activo && !(p.precio > 0)) {
+      toast('Guardado, pero en la tienda sigue apareciendo AGOTADO porque el precio es $0. Ponle un precio.', true);
+    } else {
+      toast('Guardado ♡');
+    }
     renderProducts();
   }
 
