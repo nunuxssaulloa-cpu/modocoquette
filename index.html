@@ -953,9 +953,6 @@
       </div>
 
       <h1 class="hero-title">Un toque de belleza, un toque de coquette ♡</h1>
-      <p class="hero-desc">
-        Maquillaje y accesorios seleccionados con dulzura y estilo para realzar tu esencia.
-      </p>
       <button class="cta-btn" onclick="goPage('catalogo', document.querySelectorAll('.mc-nav button')[1])">
         Ver Catálogo Completo
       </button>
@@ -1081,7 +1078,7 @@
   async function loadProducts() {
     const { data, error } = await sb
       .from('productos')
-      .select('id, nombre, categoria, descripcion, precio, destacado, agotado, emoji, orden, variantes(id, nombre, imagen_url, agotado, orden)')
+      .select('id, nombre, categoria, descripcion, precio, destacado, agotado, emoji, orden, variantes(id, nombre, imagen_url, agotado, orden, solo_foto)')
       .eq('activo', true)
       .order('orden')
       .order('orden', { referencedTable: 'variantes' });
@@ -1097,8 +1094,9 @@
       featured: p.destacado,
       soldOut: p.agotado,
       emoji: p.emoji || '🎀',
-      variants: (p.variantes || []).map(v => ({ id: v.id, name: v.nombre, image: v.imagen_url, soldOut: v.agotado }))
-    }));
+      // variants = todas las fotos del carrusel; tones = solo las que se pueden comprar
+      variants: (p.variantes || []).map(v => ({ id: v.id, name: v.nombre, image: v.imagen_url, soldOut: v.agotado, isPhoto: !!v.solo_foto }))
+    })).map(p => ({ ...p, tones: p.variants.filter(v => !v.isPhoto) }));
   }
 
   function toneLabel(name) {
@@ -1112,11 +1110,26 @@
     return p.variants[((i % p.variants.length) + p.variants.length) % p.variants.length];
   }
 
+  // Tono que se agrega al carrito según la foto que se está viendo.
+  // En una foto de presentación: si hay un solo tono, es ese; si hay varios, hay que elegir (null).
+  function cartVariant(p) {
+    const v = currentVariant(p);
+    if (!v || !v.isPhoto) return v;
+    return p.tones.length === 1 ? p.tones[0] : null;
+  }
+
+  function needsToneChoice(p) {
+    const v = currentVariant(p);
+    return !!(v && v.isPhoto && p.tones.length > 1);
+  }
+
   function isProductSoldOut(p) {
-    return p.soldOut || !(p.price > 0) || (p.variants.length > 0 && p.variants.every(v => v.soldOut));
+    return p.soldOut || !(p.price > 0) || (p.tones.length > 0 && p.tones.every(v => v.soldOut));
   }
 
   function isVariantAvailable(p, v) {
+    if (v && v.isPhoto) return false;
+    if (!v && p.tones.length > 0) return false;
     return !isProductSoldOut(p) && !(v && v.soldOut);
   }
 
@@ -1403,7 +1416,8 @@
   function addToCart(productId, btnEl) {
     const product = products.find(p => p.id === productId);
     if (!product) return;
-    const variant = currentVariant(product);
+    if (needsToneChoice(product)) { shiftVariant(productId, 1); return; }
+    const variant = cartVariant(product);
     if (!isVariantAvailable(product, variant)) return;
 
     const key = `${product.id}-${variant ? variant.id : 0}`;
@@ -1805,13 +1819,18 @@
     const n = p.variants.length;
     const idx = n ? p.variants.indexOf(v) : 0;
     const imgSrc = driveUrl(v?.image || '');
-    const available = isVariantAvailable(p, v);
+    const choose = needsToneChoice(p);
+    const cv = cartVariant(p);
     const productSoldOut = isProductSoldOut(p);
+    const available = choose ? !productSoldOut : isVariantAvailable(p, cv);
     const emojiSpan = `<span class='photo-placeholder'>${esc(p.emoji)}</span>`;
     const mediaHTML = imgSrc
       ? `<img src="${esc(imgSrc)}" alt="${esc(p.name)} ${esc(toneLabel(v?.name))}" loading="lazy" onerror="this.outerHTML=&quot;${emojiSpan}&quot;">`
       : emojiSpan;
-    const tone = toneLabel(v?.name);
+    const nt = p.tones.length;
+    let tone = '';
+    if (choose) tone = `${nt} tonos disponibles`;
+    else if (v && !v.isPhoto && toneLabel(v.name)) tone = `<b>${esc(toneLabel(v.name))}</b>${nt > 1 ? ` · ${p.tones.indexOf(v) + 1} de ${nt}` : ''}`;
 
     return `
       <article class="product-card" data-pid="${p.id}">
@@ -1828,11 +1847,11 @@
           <div>
             <div class="p-cat">${esc(p.category)}</div>
             <div class="p-name">${esc(p.name)}</div>
-            ${tone ? `<div class="p-tone"><b>${esc(tone)}</b>${n > 1 ? ` · ${idx + 1} de ${n}` : ''}</div>` : ''}
+            ${tone ? `<div class="p-tone">${tone}</div>` : ''}
             <div class="p-price">${p.price > 0 ? formatCLP(p.price) : '&nbsp;'}</div>
           </div>
           <button class="add-cart-btn" onclick="addToCart(${p.id}, this)" ${available ? '' : 'disabled'}>
-            ${available ? 'Agregar al carrito ♡' : (productSoldOut ? 'Agotado' : 'Tono agotado')}
+            ${!available ? (productSoldOut ? 'Agotado' : 'Tono agotado') : (choose ? 'Elige tu tono ›' : 'Agregar al carrito ♡')}
           </button>
         </div>
       </article>

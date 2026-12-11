@@ -482,7 +482,9 @@
     const first = p.variantes[0];
     const thumb = first?.imagen_url ? `<img src="${esc(first.imagen_url)}" alt="">` : esc(p.emoji);
     const open = openIds.has(p.id);
-    const outTones = p.variantes.filter(v => v.agotado).length;
+    const outTones = p.variantes.filter(v => v.agotado && !v.solo_foto).length;
+    const nPhotos = p.variantes.filter(v => v.solo_foto).length;
+    const nTones = p.variantes.length - nPhotos;
     return `
     <div class="prod ${open ? 'open' : ''} ${dirty.has(p.id) ? 'dirty' : ''}" id="prod-${p.id}">
       <div class="prod-head" onclick="toggleOpen(${p.id})">
@@ -495,7 +497,7 @@
             ${p.destacado ? '<span class="pill feat">Destacado</span>' : ''}
           </div>
           <div class="meta">${esc(p.categoria)} · ${p.precio > 0 ? formatCLP(p.precio) : 'sin precio'} ·
-            ${p.variantes.length} ${p.variantes.length === 1 ? 'foto/tono' : 'tonos'}${outTones ? ` (${outTones} agotados)` : ''}</div>
+            ${nTones} ${nTones === 1 ? 'tono' : 'tonos'}${nPhotos ? ` + ${nPhotos} foto${nPhotos > 1 ? 's' : ''}` : ''}${outTones ? ` (${outTones} agotados)` : ''}</div>
         </div>
         <span class="chev">›</span>
       </div>
@@ -547,11 +549,12 @@
       <div class="var ${v.agotado ? 'out' : ''}">
         <div class="img">
           ${v.imagen_url ? `<img src="${esc(v.imagen_url)}" alt="" loading="lazy">` : esc(p.emoji)}
-          ${v.agotado ? '<span class="pill out tag">Agotado</span>' : ''}
+          ${v.agotado ? '<span class="pill out tag">Agotado</span>' : (v.solo_foto ? '<span class="pill feat tag">Solo foto</span>' : '')}
         </div>
         <input type="text" value="${esc(v.nombre)}" placeholder="Nombre del tono" title="Nombre del tono (ej: 01, Rosa, Único)"
                onchange="updateVariant(${v.id}, { nombre: this.value.trim() })">
         <label class="chk"><input type="checkbox" ${v.agotado ? 'checked' : ''} onchange="updateVariant(${v.id}, { agotado: this.checked })"> Agotado</label>
+        <label class="chk" title="Foto de presentación (envase, set, etc.): se ve en el carrusel pero no se puede elegir como tono"><input type="checkbox" ${v.solo_foto ? 'checked' : ''} onchange="updateVariant(${v.id}, { solo_foto: this.checked })"> Solo foto (no es tono)</label>
         <div class="row">
           <button class="btn light small" title="Mover a la izquierda" onclick="moveVariant(${p.id}, ${i}, -1)" ${i === 0 ? 'disabled' : ''}>◀</button>
           <button class="btn light small" title="Mover a la derecha" onclick="moveVariant(${p.id}, ${i}, 1)" ${i === p.variantes.length - 1 ? 'disabled' : ''}>▶</button>

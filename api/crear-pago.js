@@ -31,7 +31,7 @@ export default async function handler(req, res) {
     }
 
     const catRes = await fetch(
-      `${supabaseUrl}/rest/v1/productos?id=in.(${productIds.join(',')})&select=id,nombre,precio,activo,agotado,variantes(id,nombre,agotado)`,
+      `${supabaseUrl}/rest/v1/productos?id=in.(${productIds.join(',')})&select=id,nombre,precio,activo,agotado,variantes(id,nombre,agotado,solo_foto)`,
       { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` } }
     );
     const catalog = await catRes.json();
@@ -47,7 +47,7 @@ export default async function handler(req, res) {
       const v = raw.variante_id != null ? variants.find((x) => x.id === parseInt(raw.variante_id, 10)) : null;
       const qty = Math.min(50, Math.max(1, parseInt(raw.qty, 10) || 1));
 
-      if (!p || !p.activo || p.agotado || !(p.precio > 0) || (raw.variante_id != null && !v) || v?.agotado) {
+      if (!p || !p.activo || p.agotado || !(p.precio > 0) || (raw.variante_id != null && !v) || v?.agotado || v?.solo_foto) {
         const nombre = p ? p.nombre : 'Un producto';
         return res.status(409).json({ error: `${nombre} ya no está disponible. Recarga la página para actualizar tu bolsa.` });
       }
