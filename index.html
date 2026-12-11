@@ -1256,6 +1256,7 @@
     name: '',
     rut: '',
     phone: '',
+    email: '',
     region: defaultRegion,
     comuna: defaultComuna,
     street: ''
@@ -1322,7 +1323,11 @@
     const validRegion = Boolean(customerState.region && CHILE_REGIONS[customerState.region]);
     const validComuna = Boolean(validRegion && customerState.comuna && CHILE_REGIONS[customerState.region].includes(customerState.comuna));
 
+    const cleanEmail = (customerState.email || '').trim().toLowerCase();
+
     return {
+      emailValid: /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(cleanEmail),
+      cleanEmail,
       nameValid: cleanName.length >= 2,
       rutValid: Boolean(formattedRut),
       formattedRut: formattedRut || '',
@@ -1522,6 +1527,14 @@
         : '';
     }
 
+    const emailInput = document.getElementById('custEmail');
+    const emailErr = document.getElementById('emailError');
+    if (emailInput && emailErr) {
+      const touched = (customerState.email || '').length > 0;
+      emailInput.classList.toggle('invalid', touched && !v.emailValid);
+      emailErr.textContent = (touched && !v.emailValid) ? 'Ingresa un correo válido (ej: nombre@gmail.com).' : '';
+    }
+
     if (streetInput && streetErr) {
       const touched = (customerState.street || '').length > 0;
       streetInput.classList.toggle('invalid', touched && !v.streetValid);
@@ -1530,7 +1543,7 @@
         : '';
     }
 
-    payBtn.disabled = !(v.nameValid && v.rutValid && v.phoneValid && v.regionValid && v.comunaValid && v.streetValid);
+    payBtn.disabled = !(v.nameValid && v.emailValid && v.rutValid && v.phoneValid && v.regionValid && v.comunaValid && v.streetValid);
   }
 
   function buildShippingAndCustomerHTML() {
@@ -1577,6 +1590,11 @@
             oninput="customerState.phone = this.value; saveCustomer();"
             onblur="const p = normalizeChileMobile(this.value); if (p) { this.value = p; customerState.phone = p; saveCustomer(); }">
           <div id="phoneError" class="field-error"></div>
+
+          <label for="custEmail">Correo (obligatorio, te enviaremos el detalle de tu compra):</label>
+          <input type="email" id="custEmail" placeholder="Ej: valentina@gmail.com" value="${esc(customerState.email || '')}" autocomplete="email"
+            oninput="customerState.email = this.value; saveCustomer();">
+          <div id="emailError" class="field-error"></div>
 
           <label for="custRegion">Región (obligatorio):</label>
           <select id="custRegion" onchange="onRegionChange(this.value)">
@@ -1757,6 +1775,7 @@
             name: customerState.name.trim(),
             rut: v.formattedRut,
             phone: v.normalizedPhone,
+            email: v.cleanEmail,
             region: customerState.region,
             comuna: customerState.comuna,
             street: customerState.street.trim(),

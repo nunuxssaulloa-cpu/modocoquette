@@ -227,6 +227,67 @@
   .st.pendiente { background: #fbf0d9; color: #8a6a1f; }
   .st.fallido { background: #fbe3e0; color: var(--err); }
 
+  .tv { font-weight: 600; text-transform: uppercase; font-size: 10px; padding: 3px 7px; border-radius: 10px; }
+  .tv.web { background: #e4ecf7; color: #3d5a80; }
+  .tv.manual { background: #f3e6f5; color: #7a4a85; }
+  .sum-row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .sum { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; font-size: 12px; color: var(--muted); }
+  .sum b { display: block; font-family: 'Playfair Display', serif; font-size: 18px; color: var(--dark); font-weight: 400; }
+  table.orders td.acts { white-space: nowrap; }
+  table.orders td.acts .btn { margin: 2px 0; }
+  table.orders select.st-sel { width: auto; padding: 3px 6px; font-size: 11px; border-radius: 8px; }
+
+  /* Ventanas (venta manual, correo, ajustar foto) */
+  .modal-bg {
+    position: fixed; inset: 0; background: rgba(112, 73, 74, 0.35); z-index: 200;
+    display: none; align-items: flex-start; justify-content: center; padding: 30px 12px; overflow-y: auto;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    background: var(--card-bg); border-radius: 20px; border: 1px solid var(--line); width: 100%; max-width: 760px;
+    padding: 20px 22px; box-shadow: 0 20px 50px rgba(112, 73, 74, 0.25);
+  }
+  .modal h2 { font-size: 22px; margin-bottom: 4px; }
+  .modal .sec { font-weight: 600; font-size: 13px; margin: 16px 0 6px; color: var(--rose); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  .line-item { display: grid; grid-template-columns: 2.2fr 1.4fr 70px 100px 90px 30px; gap: 6px; align-items: end; margin-bottom: 6px; }
+  .line-item .sub { font-size: 12px; text-align: right; padding-bottom: 9px; color: var(--muted); }
+  .kv { display: grid; grid-template-columns: 1fr 2fr 30px; gap: 6px; margin-bottom: 6px; }
+  .x-btn { background: none; border: none; color: var(--err); font-size: 18px; cursor: pointer; padding-bottom: 6px; }
+  .total-box { display: flex; align-items: center; gap: 10px; justify-content: flex-end; margin-top: 10px; }
+  .total-box input { max-width: 140px; font-size: 16px; text-align: right; }
+  .modal .foot { display: flex; gap: 8px; justify-content: flex-end; margin-top: 18px; flex-wrap: wrap; align-items: center; }
+  .modal .foot label { margin-right: auto; display: flex; gap: 6px; align-items: center; font-size: 12px; }
+  #mailFrame { width: 100%; height: 70vh; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
+
+  /* Editor de foto */
+  .crop-wrap { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+  .crop-stage {
+    width: 340px; height: 340px; max-width: 100%; position: relative; overflow: hidden; background: #fff;
+    border-radius: 14px; border: 1px solid var(--line); cursor: grab; touch-action: none; user-select: none;
+    background-image: linear-gradient(45deg, #f6eeec 25%, transparent 25%), linear-gradient(-45deg, #f6eeec 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, #f6eeec 75%), linear-gradient(-45deg, transparent 75%, #f6eeec 75%);
+    background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  }
+  .crop-stage.drag { cursor: grabbing; }
+  .crop-stage canvas { width: 100%; height: 100%; display: block; }
+  .crop-stage .guide { position: absolute; inset: 8%; border: 1px dashed rgba(166, 109, 112, 0.45); border-radius: 8px; pointer-events: none; }
+  .crop-side { flex: 1; min-width: 220px; }
+  .crop-side input[type=range] { width: 100%; accent-color: var(--rose); }
+  .crop-side .btns { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+  .mini-card { width: 190px; background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; margin-top: 8px; }
+  .mini-card .ph { height: 160px; background: #f4e5e1; display: flex; align-items: center; justify-content: center; }
+  .mini-card .ph img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+  .mini-card .tx { padding: 8px 10px; font-size: 11px; color: var(--muted); }
+  .mini-card .tx b { display: block; font-family: 'Playfair Display', serif; font-size: 14px; color: var(--dark); font-weight: 400; }
+
+  @media (max-width: 700px) {
+    .grid2, .grid3 { grid-template-columns: 1fr; }
+    .line-item { grid-template-columns: 1fr 1fr; }
+    .line-item .sub { text-align: left; }
+  }
+
   #toast {
     position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
     background: var(--dark); color: #fff; padding: 10px 18px; border-radius: 20px; font-size: 13px;
@@ -318,9 +379,23 @@
     <!-- Pedidos -->
     <div class="panel" id="panel-pedidos">
       <div class="toolbar">
+        <button class="btn" onclick="openSaleForm()">+ Venta manual</button>
+        <select id="ordTipo" onchange="renderOrders()">
+          <option value="all">Web y manual</option>
+          <option value="web">Solo web</option>
+          <option value="manual">Solo manual</option>
+        </select>
+        <select id="ordEstado" onchange="renderOrders()">
+          <option value="all">Todos los estados</option>
+          <option value="pagado">Pagados</option>
+          <option value="pendiente">Pendientes</option>
+          <option value="fallido">Fallidos</option>
+        </select>
+        <select id="ordMes" onchange="loadOrders()"></select>
         <button class="btn light" onclick="loadOrders()">Actualizar</button>
-        <span class="count">Últimos 50 pedidos</span>
+        <span class="count" id="ordCount"></span>
       </div>
+      <div class="sum-row" id="ordSums"></div>
       <div id="ordersBox"></div>
     </div>
 
@@ -339,6 +414,112 @@
     </div>
   </main>
 </section>
+
+<!-- Venta manual -->
+<div class="modal-bg" id="saleModal" onclick="if (event.target === this) closeModal('saleModal')">
+  <div class="modal">
+    <h2>Nueva venta manual ♡</h2>
+    <p class="hint">Para lo que vendes fuera de la página (en persona, por WhatsApp, Instagram…). Queda guardada como <b>manual</b>.</p>
+
+    <div class="sec">Venta</div>
+    <div class="grid3">
+      <div><label class="f">Fecha y hora</label><input type="datetime-local" id="sFecha"></div>
+      <div><label class="f">Estado</label>
+        <select id="sEstado"><option value="pagado">Pagado</option><option value="pendiente">Pendiente de pago</option></select></div>
+      <div><label class="f">Medio de pago</label>
+        <input type="text" id="sPago" list="pagoList" placeholder="Efectivo, transferencia…">
+        <datalist id="pagoList"><option>Efectivo</option><option>Transferencia</option><option>Mercado Pago</option><option>Tarjeta</option></datalist></div>
+    </div>
+
+    <div class="sec">Productos</div>
+    <div id="sItems"></div>
+    <div class="actions" style="margin-top:4px;">
+      <button class="btn light small" onclick="addSaleLine()">+ Producto del catálogo</button>
+      <button class="btn light small" onclick="addSaleLine(true)">+ Otro (escribir a mano)</button>
+    </div>
+    <div class="total-box">
+      <span class="hint" id="sCalc"></span>
+      <label class="f" style="margin:0;">Total cobrado</label>
+      <input type="number" id="sTotal" min="0" step="10" oninput="this.dataset.manual = '1'">
+    </div>
+
+    <div class="sec">Cliente</div>
+    <div class="grid2">
+      <div><label class="f">Nombre</label><input type="text" id="sNombre" placeholder="Ej: Valentina Pérez"></div>
+      <div><label class="f">Teléfono</label><input type="text" id="sTel" placeholder="+569…"></div>
+      <div><label class="f">Correo (para enviarle el detalle)</label><input type="email" id="sEmail" placeholder="opcional"></div>
+      <div><label class="f">RUT</label><input type="text" id="sRut" placeholder="opcional"></div>
+    </div>
+
+    <div class="sec">Entrega</div>
+    <div class="grid3">
+      <div><label class="f">Tipo de entrega</label>
+        <select id="sEntrega">
+          <option value="mano">Entrega en mano</option>
+          <option value="metro">Metro Línea 5</option>
+          <option value="courier">Starken / Bluexpress</option>
+          <option value="retiro">Retiro</option>
+          <option value="otro">Otro</option>
+        </select></div>
+      <div><label class="f">Detalle (estación, sucursal, hora…)</label><input type="text" id="sEntregaDet"></div>
+      <div><label class="f">Comuna</label><input type="text" id="sComuna"></div>
+    </div>
+    <div style="margin-top:8px;"><label class="f">Dirección</label><input type="text" id="sCalle" placeholder="opcional"></div>
+
+    <div class="sec">Campos extra</div>
+    <p class="hint" style="margin-bottom:6px;">Para cualquier dato que no esté arriba (ej: "Instagram" → "@valen", "Regalo" → "Sí").</p>
+    <div id="sExtras"></div>
+    <button class="btn light small" onclick="addExtraRow()">+ Agregar campo</button>
+    <div style="margin-top:10px;"><label class="f">Notas</label><textarea id="sNotas" placeholder="opcional"></textarea></div>
+
+    <div class="foot">
+      <label><input type="checkbox" id="sMandar"> Enviar correo de compra al cliente</label>
+      <button class="btn light" onclick="closeModal('saleModal')">Cancelar</button>
+      <button class="btn" id="sSaveBtn" onclick="saveSale()">Guardar venta</button>
+    </div>
+  </div>
+</div>
+
+<!-- Vista previa de correo -->
+<div class="modal-bg" id="mailModal" onclick="if (event.target === this) closeModal('mailModal')">
+  <div class="modal">
+    <h2 id="mailTitle">Correo de compra</h2>
+    <p class="hint" id="mailInfo"></p>
+    <iframe id="mailFrame" title="Vista previa del correo"></iframe>
+    <div class="foot">
+      <button class="btn light" onclick="closeModal('mailModal')">Cerrar</button>
+      <button class="btn" id="mailSendBtn" onclick="sendMail()">Enviar correo ✉</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ajustar foto -->
+<div class="modal-bg" id="cropModal">
+  <div class="modal">
+    <h2>Ajustar foto <span class="hint" id="cropCount"></span></h2>
+    <p class="hint">Arrastra la foto para moverla y usa el zoom para agrandarla o achicarla. Lo que está dentro del cuadro es lo que se verá en la tienda.</p>
+    <div class="crop-wrap" style="margin-top:12px;">
+      <div class="crop-stage" id="cropStage"><canvas id="cropCanvas" width="1000" height="1000"></canvas><div class="guide"></div></div>
+      <div class="crop-side">
+        <label class="f">Zoom</label>
+        <input type="range" id="cropZoom" min="0.2" max="4" step="0.01" value="1">
+        <div class="btns">
+          <button class="btn light small" onclick="cropAuto()" title="Recorta el fondo blanco y centra el producto">✨ Auto-centrar</button>
+          <button class="btn light small" onclick="cropFit()">Ver completa</button>
+          <button class="btn light small" onclick="cropFill()">Llenar cuadro</button>
+          <button class="btn light small" onclick="cropRotate()">↻ Girar</button>
+        </div>
+        <label class="f">Así se verá en la tienda</label>
+        <div class="mini-card"><div class="ph"><img id="cropPreview" alt=""></div><div class="tx">Rostro<b id="cropName">Producto</b></div></div>
+      </div>
+    </div>
+    <div class="foot">
+      <button class="btn light" onclick="cropDone(null)">Cancelar</button>
+      <button class="btn light" onclick="cropDone('original')">Usar sin ajustar</button>
+      <button class="btn" onclick="cropDone('ok')">Usar esta foto ♡</button>
+    </div>
+  </div>
+</div>
 
 <div id="toast"></div>
 
@@ -660,10 +841,131 @@
     return /^WhatsApp Image/i.test(base) ? '' : base;
   }
 
+  // ================= EDITOR DE FOTO =================
+  const CROP = 1000, INNER = 840; // lienzo final 1000×1000, margen 8%
+  const crop = { img: null, rot: 0, scale: 1, ox: 0, oy: 0, resolve: null };
+
+  function cropDims() {
+    const w = crop.img.naturalWidth, h = crop.img.naturalHeight;
+    return crop.rot % 2 ? [h, w] : [w, h];
+  }
+  function fitScale() { const [w, h] = cropDims(); return Math.min(INNER / w, INNER / h); }
+
+  let cropRaf = 0, previewTimer = 0;
+  function cropDraw() {
+    cancelAnimationFrame(cropRaf);
+    cropRaf = requestAnimationFrame(() => {
+      const c = $('cropCanvas'), g = c.getContext('2d');
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.fillStyle = '#fff'; g.fillRect(0, 0, CROP, CROP);
+      g.imageSmoothingQuality = 'high';
+      g.translate(CROP / 2 + crop.ox, CROP / 2 + crop.oy);
+      g.rotate(crop.rot * Math.PI / 2);
+      g.scale(crop.scale, crop.scale);
+      g.drawImage(crop.img, -crop.img.naturalWidth / 2, -crop.img.naturalHeight / 2);
+      $('cropZoom').value = crop.scale / fitScale();
+      clearTimeout(previewTimer);
+      previewTimer = setTimeout(() => { $('cropPreview').src = c.toDataURL('image/jpeg', 0.7); }, 120);
+    });
+  }
+
+  function cropFit() { crop.scale = fitScale(); crop.ox = crop.oy = 0; cropDraw(); }
+  function cropFill() { const [w, h] = cropDims(); crop.scale = Math.max(CROP / w, CROP / h); crop.ox = crop.oy = 0; cropDraw(); }
+  function cropRotate() { crop.rot = (crop.rot + 1) % 4; cropAuto(); }
+
+  // Busca dónde está el producto (lo que no es fondo blanco) y lo centra con el margen estándar
+  function cropAuto() {
+    const [w, h] = cropDims();
+    const k = Math.min(1, 400 / Math.max(w, h));
+    const cw = Math.max(1, Math.round(w * k)), ch = Math.max(1, Math.round(h * k));
+    const c = document.createElement('canvas'); c.width = cw; c.height = ch;
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch);
+    g.translate(cw / 2, ch / 2); g.rotate(crop.rot * Math.PI / 2); g.scale(k, k);
+    g.drawImage(crop.img, -crop.img.naturalWidth / 2, -crop.img.naturalHeight / 2);
+    const d = g.getImageData(0, 0, cw, ch).data;
+    let x0 = cw, y0 = ch, x1 = -1, y1 = -1;
+    for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) {
+      const i = (y * cw + x) * 4;
+      if (d[i] < 236 || d[i + 1] < 236 || d[i + 2] < 236) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    }
+    if (x1 < 0) return cropFit();
+    const bw = (x1 - x0 + 1) / k, bh = (y1 - y0 + 1) / k;
+    const bcx = ((x0 + x1 + 1) / 2) / k - w / 2, bcy = ((y0 + y1 + 1) / 2) / k - h / 2;
+    crop.scale = Math.min(INNER / bw, INNER / bh);
+    crop.ox = -bcx * crop.scale; crop.oy = -bcy * crop.scale;
+    cropDraw();
+  }
+
+  (function setupCropStage() {
+    const stage = $('cropStage');
+    let start = null;
+    const ratio = () => CROP / stage.getBoundingClientRect().width;
+    stage.addEventListener('pointerdown', e => {
+      start = { x: e.clientX, y: e.clientY, ox: crop.ox, oy: crop.oy };
+      stage.setPointerCapture(e.pointerId); stage.classList.add('drag');
+    });
+    stage.addEventListener('pointermove', e => {
+      if (!start) return;
+      crop.ox = start.ox + (e.clientX - start.x) * ratio();
+      crop.oy = start.oy + (e.clientY - start.y) * ratio();
+      cropDraw();
+    });
+    const end = () => { start = null; stage.classList.remove('drag'); };
+    stage.addEventListener('pointerup', end);
+    stage.addEventListener('pointercancel', end);
+    stage.addEventListener('wheel', e => {
+      e.preventDefault();
+      const f = e.deltaY < 0 ? 1.06 : 1 / 1.06;
+      crop.scale *= f; crop.ox *= f; crop.oy *= f;
+      cropDraw();
+    }, { passive: false });
+    $('cropZoom').addEventListener('input', e => {
+      const ns = fitScale() * Number(e.target.value), f = ns / crop.scale;
+      crop.scale = ns; crop.ox *= f; crop.oy *= f;
+      cropDraw();
+    });
+  })();
+
+  function loadImg(file) {
+    return new Promise((ok, fail) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => ok(img);
+      img.onerror = () => fail(new Error('No pude abrir la imagen ' + file.name));
+      img.src = url;
+    });
+  }
+
+  // Abre el editor para cada foto y devuelve las fotos ajustadas (las canceladas se saltan)
+  async function editPhotos(files, productName) {
+    const out = [];
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      try { crop.img = await loadImg(file); } catch (e) { toast(e.message, true); continue; }
+      crop.rot = 0;
+      $('cropCount').textContent = files.length > 1 ? `(${i + 1} de ${files.length})` : '';
+      $('cropName').textContent = productName || 'Producto';
+      $('cropModal').classList.add('open');
+      cropAuto();
+      const choice = await new Promise(res => { crop.resolve = res; });
+      URL.revokeObjectURL(crop.img.src);
+      if (choice === 'original') out.push(file);
+      else if (choice === 'ok') {
+        const blob = await new Promise(res => $('cropCanvas').toBlob(res, 'image/jpeg', 0.9));
+        out.push(new File([blob], file.name.replace(/\.[^.]+$/, '') + '.jpg', { type: 'image/jpeg' }));
+      }
+    }
+    $('cropModal').classList.remove('open');
+    return out;
+  }
+
+  function cropDone(choice) { if (crop.resolve) { const r = crop.resolve; crop.resolve = null; r(choice); } }
+
   async function addVariants(productId, fileList) {
-    const files = [...fileList].filter(f => /^image\//.test(f.type));
-    if (!files.length) return;
     const p = products.find(x => x.id === productId);
+    const files = await editPhotos([...fileList].filter(f => /^image\//.test(f.type)), p.nombre);
+    if (!files.length) return;
     let orden = Math.max(0, ...p.variantes.map(v => v.orden || 0));
     toast(`Subiendo ${files.length} foto(s)…`);
     for (const file of files) {
@@ -684,10 +986,12 @@
     toast('Fotos agregadas ♡');
   }
 
-  async function replacePhoto(productId, variantId, file) {
-    if (!file) return;
+  async function replacePhoto(productId, variantId, original) {
+    if (!original) return;
     const p = products.find(x => x.id === productId);
     const v = p.variantes.find(x => x.id === variantId);
+    const [file] = await editPhotos([original], p.nombre);
+    if (!file) return;
     try {
       const { path, url } = await uploadImage(p.slug, file);
       const { error } = await sb.from('variantes').update({ imagen_url: url, imagen_path: path }).eq('id', variantId);
@@ -808,23 +1112,281 @@
   }
 
   // ================= PEDIDOS =================
+  let orders = [];
+  const ENTREGAS = { mano: 'Entrega en mano', metro: 'Metro Línea 5', courier: 'Starken / Bluexpress', retiro: 'Retiro', otro: 'Otro' };
+
+  function setupMonths() {
+    const sel = $('ordMes');
+    if (sel.options.length) return;
+    const now = new Date();
+    const opts = ['<option value="">Últimos 200</option>'];
+    for (let i = 0; i < 12; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      const v = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      opts.push(`<option value="${v}">${d.toLocaleDateString('es-CL', { month: 'long', year: 'numeric' })}</option>`);
+    }
+    sel.innerHTML = opts.join('');
+  }
+
   async function loadOrders() {
+    setupMonths();
     const box = $('ordersBox');
     box.innerHTML = '<p class="hint">Cargando…</p>';
-    const { data, error } = await sb.from('pedidos').select('*').order('created_at', { ascending: false }).limit(50);
+    let q = sb.from('pedidos').select('*').order('created_at', { ascending: false });
+    const mes = $('ordMes').value;
+    if (mes) {
+      const [y, m] = mes.split('-').map(Number);
+      q = q.gte('created_at', new Date(y, m - 1, 1).toISOString()).lt('created_at', new Date(y, m, 1).toISOString());
+    } else q = q.limit(200);
+    const { data, error } = await q;
     if (error) { box.innerHTML = `<p class="msg err">${esc(error.message)}</p>`; return; }
-    if (!data.length) { box.innerHTML = '<p class="hint">Aún no hay pedidos.</p>'; return; }
+    orders = data || [];
+    renderOrders();
+  }
+
+  function renderOrders() {
+    const box = $('ordersBox');
+    const tipo = $('ordTipo').value, est = $('ordEstado').value;
+    const list = orders.filter(o => (tipo === 'all' || (o.tipo_venta || 'web') === tipo) && (est === 'all' || o.estado === est));
+    $('ordCount').textContent = `${list.length} pedido(s)`;
+
+    const pag = orders.filter(o => o.estado === 'pagado');
+    const sum = arr => arr.reduce((s, o) => s + (o.total_clp || 0), 0);
+    const web = pag.filter(o => (o.tipo_venta || 'web') === 'web'), man = pag.filter(o => o.tipo_venta === 'manual');
+    $('ordSums').innerHTML = `
+      <div class="sum">Vendido (pagado)<b>${formatCLP(sum(pag))}</b>${pag.length} ventas</div>
+      <div class="sum">Web<b>${formatCLP(sum(web))}</b>${web.length} ventas</div>
+      <div class="sum">Manual<b>${formatCLP(sum(man))}</b>${man.length} ventas</div>`;
+
+    if (!list.length) { box.innerHTML = '<p class="hint">No hay pedidos con estos filtros.</p>'; return; }
     box.innerHTML = `<div style="overflow-x:auto;"><table class="orders">
-      <tr><th>Fecha</th><th>Estado</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Despacho</th></tr>
-      ${data.map(o => `<tr>
-        <td>${new Date(o.created_at).toLocaleString('es-CL')}</td>
-        <td><span class="st ${esc(o.estado)}">${esc(o.estado)}</span></td>
-        <td>${esc(o.cliente_nombre)}<br><span class="hint">${esc(o.cliente_telefono)} · ${esc(o.cliente_rut)}</span></td>
-        <td>${(o.productos || []).map(i => `${esc(i.cantidad)} × ${esc(i.nombre)}`).join('<br>')}</td>
+      <tr><th>Fecha</th><th>Tipo</th><th>Estado</th><th>Cliente</th><th>Productos</th><th>Total</th><th>Entrega</th><th></th></tr>
+      ${list.map(o => {
+        const t = o.tipo_venta || 'web';
+        const extras = Object.entries(o.extras || {}).filter(([, v]) => v !== '' && v != null);
+        return `<tr>
+        <td>${new Date(o.created_at).toLocaleString('es-CL', { dateStyle: 'short', timeStyle: 'short' })}</td>
+        <td><span class="tv ${t}">${t}</span></td>
+        <td><select class="st-sel" onchange="setOrderState('${o.id}', this.value)">
+          ${['pagado', 'pendiente', 'fallido'].map(s => `<option value="${s}" ${o.estado === s ? 'selected' : ''}>${s}</option>`).join('')}
+        </select></td>
+        <td>${esc(o.cliente_nombre) || '<span class="hint">—</span>'}<br>
+          <span class="hint">${[o.cliente_telefono, o.cliente_email, o.cliente_rut].filter(Boolean).map(esc).join(' · ')}</span></td>
+        <td>${(o.productos || []).map(i => `${esc(i.cantidad)} × ${esc(i.nombre)}`).join('<br>')}
+          ${extras.length ? `<br><span class="hint">${extras.map(([k, v]) => `${esc(k)}: ${esc(v)}`).join(' · ')}</span>` : ''}
+          ${o.notas ? `<br><span class="hint">📝 ${esc(o.notas)}</span>` : ''}</td>
         <td>${formatCLP(o.total_clp)}</td>
-        <td>${esc(o.despacho_detalle)}<br><span class="hint">${esc(o.cliente_calle)}, ${esc(o.cliente_comuna)}</span></td>
-      </tr>`).join('')}
+        <td>${esc(o.despacho_detalle)}<br><span class="hint">${[o.cliente_calle, o.cliente_comuna].filter(Boolean).map(esc).join(', ')}</span></td>
+        <td class="acts">
+          <button class="btn light small" title="${o.correo_enviado_at ? 'Correo enviado el ' + new Date(o.correo_enviado_at).toLocaleString('es-CL') : 'Ver / enviar correo'}"
+            onclick="previewMail('${o.id}')">${o.correo_enviado_at ? '✉ ✓' : '✉'}</button>
+          ${t === 'manual' ? `<button class="btn danger small" title="Eliminar venta manual" onclick="deleteOrder('${o.id}')">✕</button>` : ''}
+        </td>
+      </tr>`; }).join('')}
     </table></div>`;
+  }
+
+  async function setOrderState(id, estado) {
+    const { error } = await sb.from('pedidos').update({ estado }).eq('id', id);
+    if (error) { toast('No se pudo cambiar: ' + error.message, true); return loadOrders(); }
+    const o = orders.find(x => x.id === id); if (o) o.estado = estado;
+    renderOrders();
+    toast('Estado actualizado ♡');
+  }
+
+  async function deleteOrder(id) {
+    const o = orders.find(x => x.id === id);
+    if (!confirm(`¿Eliminar la venta manual de ${o?.cliente_nombre || 'este cliente'} por ${formatCLP(o?.total_clp)}? No se puede deshacer.`)) return;
+    const { error } = await sb.from('pedidos').delete().eq('id', id);
+    if (error) { toast('No se pudo eliminar: ' + error.message, true); return; }
+    orders = orders.filter(x => x.id !== id);
+    renderOrders();
+    toast('Venta eliminada');
+  }
+
+  // ---------- Venta manual ----------
+  function closeModal(id) { $(id).classList.remove('open'); }
+
+  function productOptions(selId) {
+    return products.filter(p => p.precio > 0 || p.id === selId)
+      .concat(products.filter(p => !(p.precio > 0) && p.id !== selId))
+      .map(p => `<option value="${p.id}" ${p.id === selId ? 'selected' : ''}>${esc(p.nombre)}${p.precio > 0 ? '' : ' (sin precio)'}</option>`).join('');
+  }
+
+  function toneOptions(p) {
+    const tones = (p?.variantes || []).filter(v => !v.solo_foto);
+    if (tones.length <= 1) return '<option value="">—</option>';
+    return tones.map(v => `<option value="${v.id}">${esc(toneLabel(v.nombre))}</option>`).join('');
+  }
+
+  function addSaleLine(free = false) {
+    const row = document.createElement('div');
+    row.className = 'line-item';
+    if (free) {
+      row.dataset.free = '1';
+      row.innerHTML = `
+        <div><label class="f">Producto</label><input type="text" class="li-name" placeholder="Ej: Set de regalo"></div>
+        <div><label class="f">Detalle / tono</label><input type="text" class="li-tone" placeholder="opcional"></div>`;
+    } else {
+      const p = products.find(x => x.precio > 0) || products[0];
+      row.innerHTML = `
+        <div><label class="f">Producto</label><select class="li-prod">${productOptions(p?.id)}</select></div>
+        <div><label class="f">Tono</label><select class="li-tone">${toneOptions(p)}</select></div>`;
+    }
+    row.insertAdjacentHTML('beforeend', `
+      <div><label class="f">Cant.</label><input type="number" class="li-qty" min="1" value="1"></div>
+      <div><label class="f">Precio c/u</label><input type="number" class="li-price" min="0" step="10" value="${free ? '' : (products.find(x => x.precio > 0)?.precio || 0)}"></div>
+      <div class="sub li-sub"></div>
+      <button class="x-btn" title="Quitar">✕</button>`);
+    row.querySelector('.x-btn').onclick = () => { row.remove(); calcSale(); };
+    const prodSel = row.querySelector('.li-prod');
+    if (prodSel) prodSel.onchange = () => {
+      const p = products.find(x => x.id === Number(prodSel.value));
+      row.querySelector('.li-tone').innerHTML = toneOptions(p);
+      row.querySelector('.li-price').value = p?.precio || 0;
+      calcSale();
+    };
+    row.querySelectorAll('input').forEach(i => i.addEventListener('input', calcSale));
+    $('sItems').appendChild(row);
+    calcSale();
+  }
+
+  function saleLines() {
+    return [...$('sItems').children].map(row => {
+      const qty = Math.max(1, parseInt(row.querySelector('.li-qty').value, 10) || 1);
+      const price = Math.max(0, Math.round(Number(row.querySelector('.li-price').value) || 0));
+      if (row.dataset.free) {
+        const nombre = row.querySelector('.li-name').value.trim();
+        const tono = row.querySelector('.li-tone').value.trim();
+        return nombre ? { id: null, variante_id: null, tono, nombre: tono ? `${nombre} - ${tono}` : nombre, cantidad: qty, precio_unitario: price } : null;
+      }
+      const p = products.find(x => x.id === Number(row.querySelector('.li-prod').value));
+      const vSel = row.querySelector('.li-tone').value;
+      const tones = (p?.variantes || []).filter(v => !v.solo_foto);
+      const v = vSel ? tones.find(x => x.id === Number(vSel)) : (tones.length === 1 ? tones[0] : null);
+      const tono = v ? toneLabel(v.nombre) : '';
+      return p ? { id: p.id, variante_id: v ? v.id : null, tono, nombre: tono ? `${p.nombre} - ${tono}` : p.nombre, cantidad: qty, precio_unitario: price } : null;
+    }).filter(Boolean);
+  }
+
+  function calcSale() {
+    const lines = saleLines();
+    [...$('sItems').children].forEach(row => {
+      const q = parseInt(row.querySelector('.li-qty').value, 10) || 1, pr = Number(row.querySelector('.li-price').value) || 0;
+      row.querySelector('.li-sub').textContent = formatCLP(q * pr);
+    });
+    const total = lines.reduce((s, l) => s + l.cantidad * l.precio_unitario, 0);
+    $('sCalc').textContent = `Suma: ${formatCLP(total)}`;
+    if (!$('sTotal').dataset.manual) $('sTotal').value = total;
+  }
+
+  function addExtraRow(k = '', v = '') {
+    const row = document.createElement('div');
+    row.className = 'kv';
+    row.innerHTML = `<input type="text" class="kv-k" placeholder="Campo" value="${esc(k)}"><input type="text" class="kv-v" placeholder="Valor" value="${esc(v)}"><button class="x-btn" title="Quitar">✕</button>`;
+    row.querySelector('.x-btn').onclick = () => row.remove();
+    $('sExtras').appendChild(row);
+  }
+
+  function openSaleForm() {
+    const now = new Date(); now.setSeconds(0, 0);
+    $('sFecha').value = new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    ['sPago', 'sNombre', 'sTel', 'sEmail', 'sRut', 'sEntregaDet', 'sComuna', 'sCalle', 'sNotas'].forEach(id => $(id).value = '');
+    $('sEstado').value = 'pagado'; $('sEntrega').value = 'mano'; $('sMandar').checked = false;
+    $('sItems').innerHTML = ''; $('sExtras').innerHTML = '';
+    delete $('sTotal').dataset.manual;
+    addSaleLine();
+    $('saleModal').classList.add('open');
+  }
+
+  async function saveSale() {
+    const lines = saleLines();
+    if (!lines.length) { toast('Agrega al menos un producto', true); return; }
+    const total = Math.max(0, Math.round(Number($('sTotal').value) || 0));
+    const email = $('sEmail').value.trim().toLowerCase();
+    if (email && !/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(email)) { toast('El correo no es válido', true); return; }
+    if ($('sMandar').checked && !email) { toast('Para enviar el correo escribe el correo del cliente', true); return; }
+    const extras = {};
+    if ($('sPago').value.trim()) extras['Medio de pago'] = $('sPago').value.trim();
+    [...$('sExtras').children].forEach(r => {
+      const k = r.querySelector('.kv-k').value.trim(), v = r.querySelector('.kv-v').value.trim();
+      if (k) extras[k] = v;
+    });
+    const entrega = $('sEntrega').value, det = $('sEntregaDet').value.trim();
+    const row = {
+      tipo_venta: 'manual',
+      estado: $('sEstado').value,
+      created_at: new Date($('sFecha').value || Date.now()).toISOString(),
+      total_clp: total,
+      cliente_nombre: $('sNombre').value.trim(),
+      cliente_telefono: $('sTel').value.trim(),
+      cliente_email: email || null,
+      cliente_rut: $('sRut').value.trim(),
+      cliente_comuna: $('sComuna').value.trim(),
+      cliente_calle: $('sCalle').value.trim(),
+      despacho_metodo: entrega,
+      despacho_detalle: ENTREGAS[entrega] + (det ? ` · ${det}` : ''),
+      productos: lines,
+      extras,
+      notas: $('sNotas').value.trim() || null
+    };
+    $('sSaveBtn').disabled = true;
+    const { data, error } = await sb.from('pedidos').insert(row).select().single();
+    $('sSaveBtn').disabled = false;
+    if (error) { toast('No se pudo guardar: ' + error.message, true); return; }
+    closeModal('saleModal');
+    toast('Venta guardada ♡');
+    if ($('sMandar').checked) await sendMail(data.id);
+    loadOrders();
+  }
+
+  // ---------- Correo ----------
+  let mailOrderId = null;
+
+  async function mailApi(pedidoId, modo) {
+    const { data: { session } } = await sb.auth.getSession();
+    const r = await fetch('/api/enviar-correo', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+      body: JSON.stringify({ pedido_id: pedidoId, modo })
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || `Error ${r.status}`);
+    return j;
+  }
+
+  async function previewMail(id) {
+    mailOrderId = id;
+    const o = orders.find(x => x.id === id);
+    $('mailFrame').srcdoc = '<p style="font-family:sans-serif;color:#987b77;padding:20px;">Cargando vista previa…</p>';
+    $('mailInfo').textContent = '';
+    $('mailModal').classList.add('open');
+    try {
+      const j = await mailApi(id, 'vista');
+      $('mailTitle').textContent = j.asunto;
+      $('mailFrame').srcdoc = j.html;
+      const to = o?.cliente_email;
+      $('mailInfo').innerHTML = !j.configurado
+        ? '⚠ El envío aún no está activado: falta configurar la cuenta de Gmail en Vercel.'
+        : (to ? `Para: <b>${esc(to)}</b>${o.correo_enviado_at ? ` · ya se envió el ${new Date(o.correo_enviado_at).toLocaleString('es-CL')}` : ''}` : '⚠ Este pedido no tiene correo del cliente.');
+      $('mailSendBtn').disabled = !j.configurado || !to;
+    } catch (e) {
+      $('mailFrame').srcdoc = `<p style="font-family:sans-serif;color:#b03a2e;padding:20px;">${esc(e.message)}</p>`;
+      $('mailSendBtn').disabled = true;
+    }
+  }
+
+  async function sendMail(id = mailOrderId) {
+    try {
+      $('mailSendBtn').disabled = true;
+      const j = await mailApi(id, 'enviar');
+      toast(`Correo enviado a ${j.para} ✉`);
+      closeModal('mailModal');
+      loadOrders();
+    } catch (e) {
+      toast('No se pudo enviar el correo: ' + e.message, true);
+      $('mailSendBtn').disabled = false;
+    }
   }
 
   window.addEventListener('beforeunload', e => { if (dirty.size) { e.preventDefault(); e.returnValue = ''; } });

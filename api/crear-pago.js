@@ -89,6 +89,8 @@ export default async function handler(req, res) {
         cliente_nombre: customer?.name || '',
         cliente_rut: customer?.rut || '',
         cliente_telefono: customer?.phone || '',
+        cliente_email: String(customer?.email || '').trim().toLowerCase().slice(0, 200) || null,
+        tipo_venta: 'web',
         cliente_region: customer?.region || '',
         cliente_comuna: customer?.comuna || '',
         cliente_calle: customer?.street || '',

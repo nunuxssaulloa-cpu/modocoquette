@@ -1,3 +1,5 @@
+import { correoConfigurado, enviarCorreoPedido, reclamarEnvio, liberarEnvio } from './_lib/correo.js';
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(200).send('OK');
@@ -60,6 +62,24 @@ export default async function handler(req, res) {
               nuevoEstado,
               ok: patchRes.ok,
             });
+
+            if (nuevoEstado === 'pagado' && patchRes.ok && correoConfigurado()) {
+              const pedido = await reclamarEnvio(pedidoId, supabaseKey);
+              if (pedido) {
+                if (!pedido.cliente_email && payment.payer?.email) pedido.cliente_email = payment.payer.email;
+                if (pedido.cliente_email) {
+                  try {
+                    await enviarCorreoPedido(pedido);
+                    console.log('[MODO_COQUETTE] Correo de compra enviado', { pedidoId });
+                  } catch (err) {
+                    console.error('[MODO_COQUETTE] No se pudo enviar el correo:', err.message);
+                    await liberarEnvio(pedidoId, supabaseKey);
+                  }
+                } else {
+                  await liberarEnvio(pedidoId, supabaseKey);
+                }
+              }
+            }
           }
         }
       } else {
