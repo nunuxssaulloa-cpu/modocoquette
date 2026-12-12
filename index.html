@@ -439,7 +439,7 @@
 
   .see-more {
     position: absolute;
-    top: 8px;
+    bottom: 8px;
     right: 8px;
     width: 34px;
     height: 34px;
@@ -454,6 +454,39 @@
     z-index: 2;
     transition: background 0.2s, color 0.2s;
   }
+
+  /* Cinta diagonal de los productos nuevos */
+  .new-ribbon {
+    position: absolute;
+    top: 24px;
+    right: -44px;
+    width: 160px;
+    padding: 6px 0;
+    transform: rotate(45deg);
+    text-align: center;
+    font-family: 'Playfair Display', serif;
+    font-style: italic;
+    font-size: 15px;
+    line-height: 1.2;
+    letter-spacing: 0.5px;
+    color: #fff;
+    background: linear-gradient(90deg, #c98a90, #a66d70 50%, #c98a90);
+    box-shadow: 0 4px 10px rgba(112, 73, 74, 0.28);
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  .new-ribbon::before,
+  .new-ribbon::after {
+    content: '';
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px dashed rgba(255, 255, 255, 0.75);
+  }
+
+  .new-ribbon::before { top: 3px; }
+  .new-ribbon::after { bottom: 3px; }
 
   .see-more:hover { background: var(--rose); color: #fff; }
 
@@ -1039,6 +1072,7 @@
   @media (max-width: 768px) {
     .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .photo-box { height: 190px; }
+    .new-ribbon { top: 16px; right: -50px; font-size: 13px; padding: 5px 0; }
     .logo-frame { width: 220px; height: 220px; }
   }
 
@@ -1206,7 +1240,7 @@
   async function loadProducts() {
     const { data, error } = await sb
       .from('productos')
-      .select('id, slug, nombre, categoria, descripcion, precio, destacado, agotado, emoji, orden, variantes(id, nombre, imagen_url, agotado, orden, solo_foto)')
+      .select('id, slug, nombre, categoria, descripcion, precio, destacado, nuevo, agotado, emoji, orden, variantes(id, nombre, imagen_url, agotado, orden, solo_foto)')
       .eq('activo', true)
       .order('orden')
       .order('orden', { referencedTable: 'variantes' });
@@ -1221,6 +1255,7 @@
       description: p.descripcion,
       price: p.precio,
       featured: p.destacado,
+      isNew: p.nuevo,
       soldOut: p.agotado,
       emoji: p.emoji || '🎀',
       // variants = todas las fotos del carrusel; tones = solo las que se pueden comprar
@@ -1986,7 +2021,8 @@
   }
 
   // Datos y foto que comparten la tarjeta del catálogo y la ventana de detalle
-  function productView(p) {
+  function productView(p, isCard = false) {
+    const hasText = (p.description || '').trim();
     const v = currentVariant(p);
     const n = p.variants.length;
     const idx = n ? p.variants.indexOf(v) : 0;
@@ -2013,6 +2049,7 @@
             <button class="car-btn next" onclick="shiftVariant(${p.id}, 1)" aria-label="Tono siguiente">›</button>
             <div class="car-dots">${p.variants.map((_, i) => `<span class="${i === idx ? 'on' : ''}"></span>`).join('')}</div>
           ` : ''}
+          ${isCard ? `<button class="see-more" onclick="openDetail(${p.id})" aria-label="${hasText ? 'Ver descripción' : 'Ver foto más grande'} de ${esc(p.name)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>` : ''}
         </div>`;
     const buttonHTML = `
           <button class="add-cart-btn" onclick="addToCart(${p.id}, this)" ${available ? '' : 'disabled'}>
@@ -2022,12 +2059,11 @@
   }
 
   function createCardHTML(p) {
-    const { photoHTML, buttonHTML, tone } = productView(p);
-    const hasText = (p.description || '').trim();
+    const { photoHTML, buttonHTML, tone } = productView(p, true);
     return `
       <article class="product-card" data-pid="${p.id}">
         ${photoHTML}
-        <button class="see-more" onclick="openDetail(${p.id})" aria-label="${hasText ? 'Ver descripción' : 'Ver foto más grande'} de ${esc(p.name)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
+        ${p.isNew ? '<span class="new-ribbon">Nuevo ♡</span>' : ''}
         <div class="p-details">
           <div>
             <div class="p-cat">${esc(p.category)}</div>
