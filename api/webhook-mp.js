@@ -44,7 +44,9 @@ export default async function handler(req, res) {
           }
 
           if (nuevoEstado) {
-            const patchRes = await fetch(`${supabaseUrl}/rest/v1/pedidos?id=eq.${pedidoId}`, {
+            // Un rechazo que llega tarde no puede pisar un pedido que ya se pagó (ej: pagó con otra tarjeta)
+            const filtro = nuevoEstado === 'fallido' ? '&estado=neq.pagado' : '';
+            const patchRes = await fetch(`${supabaseUrl}/rest/v1/pedidos?id=eq.${pedidoId}${filtro}`, {
               method: 'PATCH',
               headers: {
                 'Content-Type': 'application/json',

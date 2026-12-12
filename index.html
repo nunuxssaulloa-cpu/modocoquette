@@ -1204,36 +1204,43 @@
     '14:00', '14:30', '15:00', '15:30', '16:00'
   ];
 
-  function getUpcomingWedFriDates(count = 10) {
-    const dates = [];
-    const now = new Date();
-    const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const METRO_CUTOFF_HOUR = 16; // se puede elegir un día solo hasta las 16:00 (Chile) del día anterior
+
+  // Usa siempre la hora de Chile, no la del celular o computador del cliente
+  function getUpcomingWedFriDates(count = 10, now = new Date()) {
     const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
     const dayNames = { 3: 'Miércoles', 5: 'Viernes' };
+    const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23'
+    }).formatToParts(now).map(x => [x.type, x.value]));
+    const cursor = new Date(Date.UTC(+parts.year, +parts.month - 1, +parts.day));
+    cursor.setUTCDate(cursor.getUTCDate() + (+parts.hour < METRO_CUTOFF_HOUR ? 1 : 2));
 
+    const dates = [];
     while (dates.length < count) {
-      const dow = cursor.getDay();
-      if (dow === 3 || dow === 5) {
-        const isToday =
-          cursor.getFullYear() === now.getFullYear() &&
-          cursor.getMonth() === now.getMonth() &&
-          cursor.getDate() === now.getDate();
-
-        if (!isToday || now.getHours() < 15) {
-          const yyyy = cursor.getFullYear();
-          const mm = String(cursor.getMonth() + 1).padStart(2, '0');
-          const dd = String(cursor.getDate()).padStart(2, '0');
-          const iso = `${yyyy}-${mm}-${dd}`;
-          const label = `${dayNames[dow]} ${cursor.getDate()} de ${months[cursor.getMonth()]}`;
-          dates.push({ iso, label });
-        }
+      const dow = cursor.getUTCDay();
+      if (dayNames[dow]) {
+        dates.push({
+          iso: cursor.toISOString().slice(0, 10),
+          label: `${dayNames[dow]} ${cursor.getUTCDate()} de ${months[cursor.getUTCMonth()]}`
+        });
       }
-      cursor.setDate(cursor.getDate() + 1);
+      cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
     return dates;
   }
 
-  const UPCOMING_METRO_DATES = getUpcomingWedFriDates(10);
+  let UPCOMING_METRO_DATES = getUpcomingWedFriDates(10);
+
+  // Vuelve a calcular los días (por si la página quedó abierta y pasaron las 16:00).
+  // Devuelve true si la fecha que estaba elegida ya no está disponible.
+  function refreshMetroDates() {
+    UPCOMING_METRO_DATES = getUpcomingWedFriDates(10);
+    if (UPCOMING_METRO_DATES.some(d => d.iso === shippingState.dateIso)) return false;
+    shippingState.dateIso = UPCOMING_METRO_DATES[0].iso;
+    localStorage.setItem(SHIPPING_STORAGE_KEY, JSON.stringify(shippingState));
+    return true;
+  }
 
   const SHIPPING_STORAGE_KEY = 'modo_coquette_shipping_v4';
   const CUSTOMER_STORAGE_KEY = 'modo_coquette_customer_v3';
@@ -1646,10 +1653,11 @@
               ${stationsOptions}
             </select>
 
-            <label for="metroDate">Fecha disponible (solo próximos miércoles y viernes):</label>
+            <label for="metroDate">Fecha disponible (miércoles y viernes):</label>
             <select id="metroDate" onchange="shippingState.dateIso = this.value; saveShipping();">
               ${datesOptions}
             </select>
+            <div class="field-hint">Para recibir el miércoles, compra hasta el martes a las 16:00. Para el viernes, hasta el jueves a las 16:00.</div>
 
             <label for="metroSlot">Horario cada 30 min (10:00 a 16:00):</label>
             <select id="metroSlot" onchange="shippingState.slot = this.value; saveShipping();">
@@ -1684,6 +1692,7 @@
   }
 
   function renderCart() {
+    refreshMetroDates();
     const listEl = document.getElementById('cartItemsList');
     const countEl = document.getElementById('cartCount');
     const payBtn = document.getElementById('mpPayBtn');
@@ -1758,7 +1767,20 @@
       return;
     }
 
-    const shipping = getShippingInfo();
+    if (refreshMetroDates() && shippingState.method === 'metro') {
+      renderCart();
+      alert(`El día de entrega que elegiste ya no está disponible. Te dejamos el ${UPCOMING_METRO_DATES[0].label}: revísalo y vuelve a presionar pagar ♡`);
+      return;
+    }
+
+    // El servidor vuelve a validar la fecha y arma el detalle de la entrega
+    const shipping = {
+      method: shippingState.method,
+      station: shippingState.station,
+      dateIso: shippingState.dateIso,
+      slot: shippingState.slot,
+      courier: shippingState.courier
+    };
     const payBtn = document.getElementById('mpPayBtn');
     const originalText = payBtn.textContent;
     payBtn.disabled = true;
@@ -1793,7 +1815,7 @@
 
       window.location.href = data.init_point;
     } catch (error) {
-      alert('Hubo un problema al conectar con Mercado Pago: ' + error.message);
+      alert('No pudimos iniciar el pago: ' + error.message);
       updateValidationUI();
       payBtn.textContent = originalText;
     }

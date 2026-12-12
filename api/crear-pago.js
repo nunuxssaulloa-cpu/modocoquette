@@ -1,3 +1,5 @@
+import { validarCliente, validarEntrega, demasiadosIntentos } from './_lib/validar.js';
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método no permitido' });
@@ -24,6 +26,16 @@ export default async function handler(req, res) {
       return res.status(400).json({ error: 'El carrito está vacío' });
     }
 
+    const ip = String(req.headers['x-real-ip'] || req.headers['x-forwarded-for'] || '').split(',')[0].trim();
+    if (ip && demasiadosIntentos(ip)) {
+      return res.status(429).json({ error: 'Hiciste muchos intentos seguidos. Espera unos minutos y vuelve a probar.' });
+    }
+
+    const { cliente, error: errorCliente } = validarCliente(customer);
+    if (errorCliente) return res.status(400).json({ error: errorCliente });
+    const { entrega, error: errorEntrega, codigo } = validarEntrega(shipping, cliente);
+    if (errorEntrega) return res.status(409).json({ error: errorEntrega, codigo });
+
     // Nunca confiar en el precio que manda el navegador: se lee desde Supabase
     const productIds = [...new Set(rawItems.map((i) => parseInt(i.producto_id, 10)).filter(Number.isInteger))];
     if (productIds.length === 0) {
@@ -38,6 +50,17 @@ export default async function handler(req, res) {
     if (!catRes.ok || !Array.isArray(catalog)) {
       console.error('[MODO_COQUETTE] Error leyendo catálogo:', catalog);
       return res.status(500).json({ error: 'No se pudo validar el carrito' });
+    }
+
+    // Máximo 8 pedidos sin pagar por hora para el mismo correo
+    const haceUnaHora = new Date(Date.now() - 3600000).toISOString();
+    const recRes = await fetch(
+      `${supabaseUrl}/rest/v1/pedidos?select=id&estado=eq.pendiente&tipo_venta=eq.web&cliente_email=eq.${encodeURIComponent(cliente.email)}&created_at=gte.${haceUnaHora}&limit=8`,
+      { headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}` } }
+    );
+    const recientes = recRes.ok ? await recRes.json() : [];
+    if (recientes.length >= 8) {
+      return res.status(429).json({ error: 'Tienes varios pedidos sin pagar. Espera un rato o escríbenos por WhatsApp.' });
     }
 
     const items = [];
@@ -86,16 +109,16 @@ export default async function handler(req, res) {
       body: JSON.stringify({
         estado: 'pendiente',
         total_clp: totalClp,
-        cliente_nombre: customer?.name || '',
-        cliente_rut: customer?.rut || '',
-        cliente_telefono: customer?.phone || '',
-        cliente_email: String(customer?.email || '').trim().toLowerCase().slice(0, 200) || null,
+        cliente_nombre: cliente.nombre,
+        cliente_rut: cliente.rut,
+        cliente_telefono: cliente.telefono,
+        cliente_email: cliente.email,
         tipo_venta: 'web',
-        cliente_region: customer?.region || '',
-        cliente_comuna: customer?.comuna || '',
-        cliente_calle: customer?.street || '',
-        despacho_metodo: shipping?.method || '',
-        despacho_detalle: shipping?.label || '',
+        cliente_region: cliente.region,
+        cliente_comuna: cliente.comuna,
+        cliente_calle: cliente.calle,
+        despacho_metodo: entrega.metodo,
+        despacho_detalle: entrega.detalle,
         productos: items.map((i) => ({
           id: i.producto_id,
           variante_id: i.variante_id,
@@ -110,8 +133,7 @@ export default async function handler(req, res) {
     const sbData = await sbResponse.json();
     if (!sbResponse.ok || !sbData?.[0]?.id) {
       console.error('[MODO_COQUETTE] Error guardando en Supabase:', sbData);
-      const detalle = sbData?.message || sbData?.hint || JSON.stringify(sbData);
-      return res.status(500).json({ error: `Supabase: ${detalle}` });
+      return res.status(500).json({ error: 'No pudimos guardar tu pedido. Inténtalo de nuevo.' });
     }
 
     pedidoId = sbData[0].id;

@@ -793,6 +793,7 @@
     const nombre = prompt('Nombre del nuevo producto:');
     if (!nombre || !nombre.trim()) return;
     let slug = slugify(nombre);
+    if (slug.startsWith('prueba-')) slug = 'p-' + slug; // "prueba-" se reserva para productos que no salen en el catálogo
     if (products.some(p => p.slug === slug)) slug += '-' + Date.now().toString(36);
     const orden = Math.max(0, ...products.map(p => p.orden || 0)) + 1;
     const { data, error } = await sb.from('productos')
