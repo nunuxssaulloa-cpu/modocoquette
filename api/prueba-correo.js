@@ -4,7 +4,7 @@ import { enviarCorreoPedido, reclamarEnvio, liberarEnvio } from './_lib/correo.j
 const PEDIDO = '684aca08-a5fe-4d02-8753-0cd6596b43a1';
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).end();
+  if (req.method !== 'POST') return res.status(405).send('v2');
   const pedido = await reclamarEnvio(PEDIDO);
   if (!pedido) return res.status(409).json({ ok: false, motivo: 'ya enviado' });
   try {

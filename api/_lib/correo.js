@@ -154,7 +154,7 @@ export async function enviarCorreoPedido(pedido) {
   const { default: nodemailer } = await import('nodemailer');
   const transporter = nodemailer.createTransport({
     service: 'gmail',
-    auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD },
+    auth: { user: process.env.GMAIL_USER.trim(), pass: process.env.GMAIL_APP_PASSWORD.replace(/\s/g, '') },
   });
   await transporter.sendMail({
     from: { name: 'Modo Coquette', address: process.env.GMAIL_USER },
