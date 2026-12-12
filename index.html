@@ -1078,7 +1078,7 @@
   async function loadProducts() {
     const { data, error } = await sb
       .from('productos')
-      .select('id, nombre, categoria, descripcion, precio, destacado, agotado, emoji, orden, variantes(id, nombre, imagen_url, agotado, orden, solo_foto)')
+      .select('id, slug, nombre, categoria, descripcion, precio, destacado, agotado, emoji, orden, variantes(id, nombre, imagen_url, agotado, orden, solo_foto)')
       .eq('activo', true)
       .order('orden')
       .order('orden', { referencedTable: 'variantes' });
@@ -1087,6 +1087,7 @@
 
     products = (data || []).map(p => ({
       id: p.id,
+      hidden: String(p.slug || '').startsWith('prueba-'), // productos de prueba: no salen en el catálogo, solo por link
       name: p.nombre,
       category: p.categoria,
       description: p.descripcion,
@@ -1902,7 +1903,7 @@
   }, { passive: true });
 
   function renderCategories() {
-    const cats = ['Todos', ...new Set(products.map(p => p.category).filter(Boolean))];
+    const cats = ['Todos', ...new Set(products.filter(p => !p.hidden).map(p => p.category).filter(Boolean))];
     if (!cats.includes(currentCategory)) currentCategory = 'Todos';
     document.getElementById('mcCategories').innerHTML = cats.map(c =>
       `<button class="${c === currentCategory ? 'active' : ''}" data-cat="${esc(c)}" onclick="setCategory(this.dataset.cat, this)">${esc(c)}</button>`
@@ -1920,7 +1921,7 @@
     const query = document.getElementById('mcSearch').value.toLowerCase();
     const sort = document.getElementById('mcSort').value;
 
-    let list = products.filter(p =>
+    let list = products.filter(p => !p.hidden &&
       (currentCategory === 'Todos' || p.category === currentCategory) &&
       (p.name + ' ' + p.category).toLowerCase().includes(query)
     );
@@ -1934,6 +1935,20 @@
     grid.innerHTML = list.length
       ? list.map(createCardHTML).join('')
       : '<p style="grid-column:1/-1; text-align:center; color:#987b77; padding:30px;">No encontramos productos con esa búsqueda ♡</p>';
+  }
+
+  // Link directo: /?llevar=ID deja solo ese producto en la bolsa y la abre
+  function openProductLink() {
+    const id = Number(new URLSearchParams(window.location.search).get('llevar'));
+    if (!id) return;
+    window.history.replaceState({}, document.title, window.location.pathname);
+    const p = products.find(x => x.id === id);
+    if (!p || isProductSoldOut(p)) return;
+    const v = p.tones.find(t => !t.soldOut);
+    if (v) variantIndex[p.id] = p.variants.indexOf(v);
+    cart = [];
+    addToCart(p.id);
+    toggleCart(true);
   }
 
   async function initStore() {
@@ -1960,8 +1975,9 @@
     }
 
     syncCartWithCatalog();
+    openProductLink();
     document.getElementById('featuredGrid').innerHTML = products
-      .filter(p => p.featured && !isProductSoldOut(p))
+      .filter(p => p.featured && !p.hidden && !isProductSoldOut(p))
       .map(createCardHTML).join('');
     renderCategories();
     renderCatalog();
