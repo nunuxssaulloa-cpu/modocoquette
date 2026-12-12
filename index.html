@@ -435,21 +435,27 @@
 
   .photo-box { cursor: zoom-in; }
 
+  .product-card { position: relative; }
+
   .see-more {
-    width: 100%;
-    border: none;
-    border-top: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
-    background: var(--bg);
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    border: 1px solid var(--pink);
+    background: rgba(255, 250, 247, 0.92);
     color: var(--rose);
-    font-family: 'DM Sans', sans-serif;
-    font-size: 12px;
-    padding: 8px 10px;
-    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: zoom-in;
+    z-index: 2;
     transition: background 0.2s, color 0.2s;
   }
 
-  .see-more:hover { background: var(--pink-soft); color: var(--dark); }
+  .see-more:hover { background: var(--rose); color: #fff; }
 
   /* Ventana con la foto grande y la descripción */
   .detail-overlay {
@@ -2021,7 +2027,7 @@
     return `
       <article class="product-card" data-pid="${p.id}">
         ${photoHTML}
-        <button class="see-more" onclick="openDetail(${p.id})" aria-label="${hasText ? 'Ver descripción' : 'Ver foto más grande'} de ${esc(p.name)}">${hasText ? 'Toca para ver la descripción ♡' : 'Toca para ver más grande ♡'}</button>
+        <button class="see-more" onclick="openDetail(${p.id})" aria-label="${hasText ? 'Ver descripción' : 'Ver foto más grande'} de ${esc(p.name)}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></button>
         <div class="p-details">
           <div>
             <div class="p-cat">${esc(p.category)}</div>
