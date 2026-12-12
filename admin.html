@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <title>Modo Coquette ♡ — Admin</title>
+<link rel="icon" type="image/png" href="/fotos/sitio/icono-64.png">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:wght@400;600&display=swap');
 
@@ -627,16 +628,24 @@
   }));
 
   // ================= PRODUCTOS =================
+  const EDIT_FIELDS = ['nombre', 'categoria', 'precio', 'descripcion', 'emoji', 'orden', 'agotado', 'activo', 'destacado'];
+
+  // Vuelve a leer el catálogo sin perder lo que se está editando en otros productos
   async function loadProducts() {
     const { data, error } = await sb.from('productos')
       .select('*, variantes(*)')
       .order('orden').order('id')
       .order('orden', { referencedTable: 'variantes' })
       .order('id', { referencedTable: 'variantes' });
-    if (error) { toast('Error cargando productos: ' + error.message, true); return; }
+    if (error) { toast('Error cargando productos: ' + error.message, true); return false; }
+    for (const id of [...dirty]) {
+      const edited = products.find(p => p.id === id), fresh = data.find(p => p.id === id);
+      if (edited && fresh) EDIT_FIELDS.forEach(f => fresh[f] = edited[f]);
+      else dirty.delete(id);
+    }
     products = data;
-    dirty.clear();
     renderProducts();
+    return true;
   }
 
   function categories() {
@@ -760,8 +769,10 @@
   }
 
   async function discard(id) {
+    if (!dirty.has(id)) { toast('No hay cambios sin guardar en este producto'); return; }
     dirty.delete(id);
-    await loadProducts();
+    if (await loadProducts()) toast('Cambios descartados');
+    else { dirty.add(id); renderProducts(); }
   }
 
   async function saveProduct(id) {
@@ -817,6 +828,7 @@
     if (error) { toast('No se pudo eliminar: ' + error.message, true); return; }
     if (paths.length) await sb.storage.from(BUCKET).remove(paths);
     products = products.filter(x => x.id !== id);
+    dirty.delete(id);
     renderProducts();
     toast('Producto eliminado');
   }

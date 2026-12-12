@@ -4,6 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Modo Coquette ♡ — Tienda Online</title>
+<meta name="description" content="Maquillaje que realza tu belleza: labiales, rubores, perfumes y más. Entregas en metro Línea 5 y envíos a todo Chile.">
+<link rel="icon" type="image/png" href="/fotos/sitio/icono-64.png">
+<link rel="apple-touch-icon" href="/fotos/sitio/icono-180.png">
+<meta name="theme-color" content="#fbf3ef">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_CL">
+<meta property="og:site_name" content="Modo Coquette">
+<meta property="og:title" content="Modo Coquette ♡ Tienda Online">
+<meta property="og:description" content="Maquillaje que realza tu belleza: labiales, rubores, perfumes y más 🎀">
+<meta property="og:url" content="https://modocoquette.vercel.app/">
+<meta property="og:image" content="https://modocoquette.vercel.app/fotos/sitio/compartir.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <style>
   @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,600;1,400&family=Parisienne&display=swap');
 
@@ -417,6 +431,109 @@
   .cart-item-tone {
     font-size: 11px;
     color: var(--muted);
+  }
+
+  .photo-box { cursor: zoom-in; }
+
+  .see-more {
+    width: 100%;
+    border: none;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+    color: var(--rose);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    padding: 8px 10px;
+    cursor: pointer;
+    transition: background 0.2s, color 0.2s;
+  }
+
+  .see-more:hover { background: var(--pink-soft); color: var(--dark); }
+
+  /* Ventana con la foto grande y la descripción */
+  .detail-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(112, 73, 74, 0.45);
+    backdrop-filter: blur(3px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    z-index: 960;
+  }
+
+  .detail-overlay.open { display: flex; animation: detailFade 0.2s ease; }
+  .detail-overlay.open .detail-box { animation: detailUp 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes detailFade { from { opacity: 0; } }
+  @keyframes detailUp { from { transform: translateY(24px) scale(0.98); } }
+
+  .detail-box {
+    position: relative;
+    width: 100%;
+    max-width: 860px;
+    max-height: calc(100vh - 32px);
+    max-height: calc(100dvh - 32px);
+    background: var(--card-bg);
+    border: 1px solid var(--pink);
+    border-radius: 22px;
+    box-shadow: 0 24px 60px rgba(112, 73, 74, 0.3);
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    overflow: hidden;
+  }
+
+  .detail-close {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    border: 1px solid var(--pink);
+    background: rgba(255, 250, 247, 0.95);
+    color: var(--dark);
+    font-size: 15px;
+    cursor: pointer;
+    z-index: 3;
+  }
+
+  .detail-box .photo-box { height: 480px; background: #fff; cursor: default; }
+  .detail-info {
+    padding: 48px 26px 26px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    max-height: 480px;
+  }
+
+  .detail-info .p-name { font-size: 24px; line-height: 1.25; }
+  .detail-info .p-price { font-size: 22px; }
+  .detail-desc {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    white-space: pre-line;
+    font-size: 14px;
+    line-height: 1.65;
+    border-top: 1px solid var(--line);
+    padding: 14px 0;
+    margin-bottom: 12px;
+  }
+
+  .detail-desc.empty { color: var(--muted); font-style: italic; }
+  .detail-info .add-cart-btn { padding: 13px 16px; font-size: 14px; flex-shrink: 0; }
+
+  @media (max-width: 680px) {
+    .detail-box { grid-template-columns: 1fr; overflow-y: auto; max-width: 440px; }
+    .detail-box .photo-box { height: min(330px, 46vh); }
+    .detail-info { padding: 18px 20px 20px; max-height: none; }
+    .detail-desc { overflow: visible; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .detail-overlay.open, .detail-overlay.open .detail-box { animation: none; }
   }
 
   .p-details {
@@ -926,6 +1043,13 @@
 </head>
 <body>
 
+<div class="detail-overlay" id="detailOverlay" onclick="if (event.target === this) closeDetail()">
+  <div class="detail-box" role="dialog" aria-modal="true" aria-labelledby="detailName">
+    <button class="detail-close" id="detailClose" onclick="closeDetail()" aria-label="Cerrar">✕</button>
+    <div id="detailContent" style="display:contents"></div>
+  </div>
+</div>
+
 <div id="mc-app">
   <div id="paymentBanner" class="payment-banner">
     <span id="paymentBannerText"></span>
@@ -943,9 +1067,9 @@
       <div class="sparkle-top">✦ ♡ 🎀 ♡ ✦</div>
 
       <div class="logo-frame">
-        <img id="logoImg" src="" alt="Modo Coquette Logo"
+        <img id="logoImg" src="/fotos/sitio/logo.jpg" alt="Modo Coquette Logo"
              onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='flex';">
-        <div class="logo-fallback" id="logoFallback">
+        <div class="logo-fallback" id="logoFallback" style="display:none">
           <span style="font-size:24px; color:#a66d70;">🎀</span>
           <div class="title">Modo</div>
           <div class="script">Coquette</div>
@@ -1060,8 +1184,6 @@
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
-
-  const logoDriveLink = 'https://drive.google.com/file/d/1WnH9Qxmqn9FP4NZ5jzOhUzDpuOiuhBoS/view';
 
   // ==========================================
   // CATÁLOGO DESDE SUPABASE (clave pública, solo lectura)
@@ -1857,7 +1979,8 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function createCardHTML(p) {
+  // Datos y foto que comparten la tarjeta del catálogo y la ventana de detalle
+  function productView(p) {
     const v = currentVariant(p);
     const n = p.variants.length;
     const idx = n ? p.variants.indexOf(v) : 0;
@@ -1875,8 +1998,7 @@
     if (choose) tone = `${nt} tonos disponibles`;
     else if (v && !v.isPhoto && toneLabel(v.name)) tone = `<b>${esc(toneLabel(v.name))}</b>${nt > 1 ? ` · ${p.tones.indexOf(v) + 1} de ${nt}` : ''}`;
 
-    return `
-      <article class="product-card" data-pid="${p.id}">
+    const photoHTML = `
         <div class="photo-box ${available ? '' : 'is-soldout'}" data-swipe="${p.id}">
           ${mediaHTML}
           ${available ? '' : `<span class="soldout-badge">${productSoldOut ? 'Agotado' : 'Tono agotado'}</span>`}
@@ -1885,7 +2007,21 @@
             <button class="car-btn next" onclick="shiftVariant(${p.id}, 1)" aria-label="Tono siguiente">›</button>
             <div class="car-dots">${p.variants.map((_, i) => `<span class="${i === idx ? 'on' : ''}"></span>`).join('')}</div>
           ` : ''}
-        </div>
+        </div>`;
+    const buttonHTML = `
+          <button class="add-cart-btn" onclick="addToCart(${p.id}, this)" ${available ? '' : 'disabled'}>
+            ${!available ? (productSoldOut ? 'Agotado' : 'Tono agotado') : (choose ? 'Elige tu tono ›' : 'Agregar al carrito ♡')}
+          </button>`;
+    return { photoHTML, buttonHTML, tone };
+  }
+
+  function createCardHTML(p) {
+    const { photoHTML, buttonHTML, tone } = productView(p);
+    const hasText = (p.description || '').trim();
+    return `
+      <article class="product-card" data-pid="${p.id}">
+        ${photoHTML}
+        <button class="see-more" onclick="openDetail(${p.id})" aria-label="${hasText ? 'Ver descripción' : 'Ver foto más grande'} de ${esc(p.name)}">${hasText ? 'Toca para ver la descripción ♡' : 'Toca para ver más grande ♡'}</button>
         <div class="p-details">
           <div>
             <div class="p-cat">${esc(p.category)}</div>
@@ -1893,9 +2029,7 @@
             ${tone ? `<div class="p-tone">${tone}</div>` : ''}
             <div class="p-price">${p.price > 0 ? formatCLP(p.price) : '&nbsp;'}</div>
           </div>
-          <button class="add-cart-btn" onclick="addToCart(${p.id}, this)" ${available ? '' : 'disabled'}>
-            ${!available ? (productSoldOut ? 'Agotado' : 'Tono agotado') : (choose ? 'Elige tu tono ›' : 'Agregar al carrito ♡')}
-          </button>
+          ${buttonHTML}
         </div>
       </article>
     `;
@@ -1909,7 +2043,75 @@
     document.querySelectorAll(`.product-card[data-pid="${productId}"]`).forEach(el => {
       el.outerHTML = createCardHTML(p);
     });
+    if (detailId === productId) renderDetail();
   }
+
+  // ---------- Ventana de detalle: foto grande + descripción ----------
+  let detailId = null;
+  let detailReturnFocus = null;
+
+  function renderDetail() {
+    const p = products.find(x => x.id === detailId);
+    if (!p) return;
+    const { photoHTML, buttonHTML, tone } = productView(p);
+    const text = (p.description || '').trim();
+    document.getElementById('detailContent').innerHTML = `
+      ${photoHTML}
+      <div class="detail-info">
+        <div class="p-cat">${esc(p.category)}</div>
+        <h2 class="p-name" id="detailName">${esc(p.name)}</h2>
+        ${tone ? `<div class="p-tone">${tone}</div>` : ''}
+        <div class="p-price">${p.price > 0 ? formatCLP(p.price) : 'Precio por confirmar'}</div>
+        <div class="detail-desc ${text ? '' : 'empty'}">${text ? esc(text) : 'Pronto agregaremos la descripción. Si tienes dudas, escríbenos ♡'}</div>
+        ${buttonHTML}
+      </div>`;
+  }
+
+  function openDetail(productId) {
+    if (detailId !== null || !products.some(x => x.id === productId)) return;
+    detailId = productId;
+    detailReturnFocus = productId;
+    renderDetail();
+    document.getElementById('detailOverlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('detailClose').focus();
+    // Así el botón "atrás" del celular cierra la ventana y no la tienda
+    window.history.pushState({ detalle: true }, '');
+  }
+
+  function hideDetail() {
+    if (detailId === null) return;
+    detailId = null;
+    document.getElementById('detailOverlay').classList.remove('open');
+    document.body.style.overflow = '';
+    document.querySelector(`.mc-page.active .product-card[data-pid="${detailReturnFocus}"] .see-more`)?.focus({ preventScroll: true });
+  }
+
+  function closeDetail() {
+    if (detailId === null) return;
+    hideDetail();
+    if (window.history.state?.detalle) window.history.back();
+  }
+
+  window.addEventListener('popstate', hideDetail);
+  document.addEventListener('keydown', e => {
+    if (detailId === null) return;
+    if (e.key === 'Escape') closeDetail();
+    if (e.key === 'ArrowLeft') shiftVariant(detailId, -1);
+    if (e.key === 'ArrowRight') shiftVariant(detailId, 1);
+    if (e.key === 'Tab') { // el foco no se sale de la ventana
+      const f = [...document.querySelectorAll('#detailOverlay button:not(:disabled)')];
+      const i = f.indexOf(document.activeElement);
+      if (e.shiftKey ? i <= 0 : i === f.length - 1) {
+        e.preventDefault();
+        f[e.shiftKey ? f.length - 1 : 0].focus();
+      }
+    }
+  });
+  document.addEventListener('click', e => {
+    const box = e.target.closest('.product-card .photo-box');
+    if (box && !e.target.closest('button')) openDetail(Number(box.dataset.swipe));
+  });
 
   // Deslizar con el dedo en celular para cambiar de tono
   let touchStartX = null;
@@ -1975,12 +2177,6 @@
   }
 
   async function initStore() {
-    if (logoDriveLink) {
-      const logoEl = document.getElementById('logoImg');
-      logoEl.src = driveUrl(logoDriveLink);
-      logoEl.style.display = 'block';
-      document.getElementById('logoFallback').style.display = 'none';
-    }
     const loadingHTML = '<p class="catalog-loading">Cargando productos ♡</p>';
     document.getElementById('featuredGrid').innerHTML = loadingHTML;
     document.getElementById('catalogGrid').innerHTML = loadingHTML;
