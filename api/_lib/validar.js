@@ -10,6 +10,7 @@ const COURIERS = ['Starken', 'Bluexpress'];
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = { 3: 'Miércoles', 5: 'Viernes' };
 const HORA_CORTE = 16; // hasta las 16:00 (Chile) del día anterior a la entrega
+const SIN_ENTREGA = ['12-25', '01-01']; // mes-día sin entregas, todos los años (igual que en index.html)
 const DIA_MS = 86400000;
 
 export function ahoraEnChile(ahora = new Date()) {
@@ -25,7 +26,7 @@ export function ahoraEnChile(ahora = new Date()) {
 export function fechaMetroValida(iso, ahora = new Date()) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return false;
   const fecha = new Date(`${iso}T00:00:00Z`);
-  if (Number.isNaN(fecha.getTime()) || !DIAS[fecha.getUTCDay()]) return false;
+  if (Number.isNaN(fecha.getTime()) || !DIAS[fecha.getUTCDay()] || SIN_ENTREGA.includes(iso.slice(5))) return false;
   const { dia, hora } = ahoraEnChile(ahora);
   const faltan = Math.round((fecha.getTime() - dia) / DIA_MS);
   return faltan >= (hora < HORA_CORTE ? 1 : 2) && faltan <= 60;

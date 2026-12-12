@@ -1205,6 +1205,7 @@
   ];
 
   const METRO_CUTOFF_HOUR = 16; // se puede elegir un día solo hasta las 16:00 (Chile) del día anterior
+  const METRO_CLOSED_DAYS = ['12-25', '01-01']; // mes-día sin entregas, todos los años (igual que en api/_lib/validar.js)
 
   // Usa siempre la hora de Chile, no la del celular o computador del cliente
   function getUpcomingWedFriDates(count = 10, now = new Date()) {
@@ -1219,7 +1220,7 @@
     const dates = [];
     while (dates.length < count) {
       const dow = cursor.getUTCDay();
-      if (dayNames[dow]) {
+      if (dayNames[dow] && !METRO_CLOSED_DAYS.includes(cursor.toISOString().slice(5, 10))) {
         dates.push({
           iso: cursor.toISOString().slice(0, 10),
           label: `${dayNames[dow]} ${cursor.getUTCDate()} de ${months[cursor.getUTCMonth()]}`
