@@ -50,6 +50,40 @@
     flex-direction: column;
   }
 
+  /* Franja en movimiento con las condiciones de entrega */
+  .ticker {
+    background: linear-gradient(90deg, #c98a90, #a66d70);
+    color: #fff;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 13.5px;
+    font-weight: 500;
+    letter-spacing: .3px;
+    padding: 9px 0;
+  }
+  .ticker-track {
+    display: inline-flex;
+    width: max-content;
+    animation: ticker-move 45s linear infinite;
+  }
+  .ticker:hover .ticker-track { animation-play-state: paused; }
+  .ticker-group { display: inline-flex; }
+  .ticker-item { padding: 0 28px; }
+  .ticker-item::after { content: '♡'; margin-left: 56px; opacity: .8; }
+  @keyframes ticker-move { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (max-width: 768px) {
+    .ticker { font-size: 12.5px; padding: 8px 0; }
+    .ticker-track { animation-duration: 35s; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .ticker { white-space: normal; text-align: center; padding: 8px 14px; }
+    .ticker-track { animation: none; display: block; width: auto; }
+    .ticker-group[aria-hidden] { display: none; }
+    .ticker-group { display: block; }
+    .ticker-item { display: inline; padding: 0 6px; }
+    .ticker-item::after { margin-left: 12px; }
+  }
+
   .mc-nav {
     display: flex;
     justify-content: center;
@@ -1082,6 +1116,21 @@
 </style>
 </head>
 <body>
+
+<div class="ticker" role="region" aria-label="Condiciones de entrega">
+  <div class="ticker-track">
+    <div class="ticker-group">
+      <span class="ticker-item">🚇 Entregas en Metro Línea 5 (Plaza de Maipú a Plaza de Armas) los miércoles y viernes de 10:00 a 16:00</span>
+      <span class="ticker-item">🕓 Compra hasta las 16:00 del día anterior para recibir en metro</span>
+      <span class="ticker-item">📦 Envíos a todo Chile por Starken y Bluexpress (envío por pagar)</span>
+    </div>
+    <div class="ticker-group" aria-hidden="true">
+      <span class="ticker-item">🚇 Entregas en Metro Línea 5 (Plaza de Maipú a Plaza de Armas) los miércoles y viernes de 10:00 a 16:00</span>
+      <span class="ticker-item">🕓 Compra hasta las 16:00 del día anterior para recibir en metro</span>
+      <span class="ticker-item">📦 Envíos a todo Chile por Starken y Bluexpress (envío por pagar)</span>
+    </div>
+  </div>
+</div>
 
 <div class="detail-overlay" id="detailOverlay" onclick="if (event.target === this) closeDetail()">
   <div class="detail-box" role="dialog" aria-modal="true" aria-labelledby="detailName">
