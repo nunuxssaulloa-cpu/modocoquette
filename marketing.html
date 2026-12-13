@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Marketing · Admin Modo Coquette</title>
+<link rel="icon" href="/fotos/sitio/icono-64.png">
+<style>
+  :root { --rosa:#c98a90; --rosa-osc:#a66d70; --crema:#fff8f8; --tinta:#3b1d24; --suave:#7a5560; --linea:#efd3d8; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { margin: 0; height: 100%; }
+  body { font: 15px/1.5 "Nunito Sans", system-ui, sans-serif; background: var(--crema); color: var(--tinta); display: flex; flex-direction: column; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 16px; background: #fff; border-bottom: 1px solid var(--linea); }
+  .bar h1 { font: italic 600 20px/1.2 "Playfair Display", Georgia, serif; margin: 0 8px 0 0; color: var(--rosa-osc); }
+  .bar .sp { flex: 1; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 8px 14px; font: 600 14px/1 inherit; font-family: inherit; cursor: pointer; text-decoration: none; background: var(--rosa); color: #fff; }
+  .btn:hover { background: var(--rosa-osc); }
+  .btn.light { background: #f7dfe2; color: var(--tinta); }
+  .btn.light:hover { background: #f0cfd4; }
+  .btn:disabled { opacity: .55; cursor: default; }
+  select { border: 1px solid var(--linea); border-radius: 999px; padding: 7px 12px; font: inherit; background: #fff; color: var(--tinta); max-width: 100%; }
+  #frame { flex: 1; width: 100%; border: 0; background: #fff; display: none; }
+  .center { flex: 1; display: grid; place-items: center; padding: 30px 16px; text-align: center; }
+  .center .box { max-width: 460px; background: #fff; border: 1px solid var(--linea); border-radius: 20px; padding: 28px 24px; }
+  .center h2 { font: italic 600 24px/1.2 "Playfair Display", Georgia, serif; margin: 0 0 10px; color: var(--rosa-osc); }
+  .center p { margin: 0 0 16px; color: var(--suave); }
+  #toast { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%) translateY(20px); background: var(--tinta); color: #fff; padding: 10px 18px; border-radius: 999px; opacity: 0; transition: .25s; pointer-events: none; z-index: 10; max-width: 90vw; text-align: center; }
+  #toast.show { opacity: 1; transform: translateX(-50%); }
+  #toast.err { background: #b3261e; }
+  @media (max-width: 600px) { .bar h1 { width: 100%; } .bar .sp { display: none; } }
+</style>
+</head>
+<body>
+
+<div class="bar" id="bar" hidden>
+  <h1>Marketing ♡</h1>
+  <select id="lista" aria-label="Elegir informe"></select>
+  <span class="sp"></span>
+  <button class="btn" id="subirBtn" type="button">Subir informe de la semana</button>
+  <button class="btn light" id="borrarBtn" type="button">Borrar este</button>
+  <a class="btn light" href="/admin">← Admin</a>
+  <input type="file" id="carpeta" webkitdirectory multiple hidden>
+</div>
+
+<iframe id="frame" title="Informe de marketing" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"></iframe>
+
+<div class="center" id="estado">
+  <div class="box"><h2>Cargando…</h2></div>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL = 'https://ayleykzuklyzoddjxthy.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_SRn9aMgAJmWPDEYh2bgGKA_mnyEGp2q';
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let informes = [];
+
+  function toast(text, isErr = false) {
+    const t = $('toast');
+    t.textContent = text;
+    t.className = isErr ? 'err show' : 'show';
+    clearTimeout(t._h);
+    t._h = setTimeout(() => t.className = isErr ? 'err' : '', 3000);
+  }
+
+  function estado(titulo, texto, botonHTML = '') {
+    $('frame').style.display = 'none';
+    $('estado').style.display = 'grid';
+    $('estado').innerHTML = `<div class="box"><h2>${esc(titulo)}</h2><p>${esc(texto)}</p>${botonHTML}</div>`;
+  }
+
+  // ---------- Acceso: solo administradoras ----------
+  async function init() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) return estado('Solo para administración', 'Entra primero al admin con tu cuenta.', '<a class="btn" href="/admin">Ir al admin</a>');
+    const { data: isAdmin, error } = await sb.rpc('is_admin');
+    if (error || !isAdmin) return estado('Solo para administración', 'Esta cuenta no tiene permisos para ver el marketing.', '<a class="btn" href="/admin">Ir al admin</a>');
+    $('bar').hidden = false;
+    await cargarLista();
+  }
+
+  async function cargarLista(elegirId) {
+    const { data, error } = await sb.from('informes_marketing')
+      .select('id, titulo, semana, created_at')
+      .order('semana', { ascending: false }).order('id', { ascending: false });
+    if (error) return estado('No se pudo cargar', error.message);
+    informes = data;
+    const fmt = d => new Date(d + 'T12:00:00').toLocaleDateString('es-CL', { day: 'numeric', month: 'long', year: 'numeric' });
+    $('lista').innerHTML = data.map(i => `<option value="${i.id}">Semana del ${esc(fmt(i.semana))} · ${esc(i.titulo)}</option>`).join('');
+    $('lista').hidden = !data.length;
+    $('borrarBtn').hidden = !data.length;
+    if (!data.length) return estado('Aún no hay informes', 'Cuando Coquetín entregue el informe de la semana, súbelo con el botón «Subir informe de la semana» eligiendo su carpeta (la que tiene index.html y fotos).');
+    const id = elegirId && data.some(i => i.id === elegirId) ? elegirId : data[0].id;
+    $('lista').value = id;
+    await mostrar(id);
+  }
+
+  // ---------- Mostrar un informe en un marco aislado ----------
+  async function mostrar(id) {
+    estado('Cargando…', '');
+    const { data, error } = await sb.from('informes_marketing').select('html, fotos').eq('id', id).single();
+    if (error) return estado('No se pudo abrir', error.message);
+    $('frame').srcdoc = armarDocumento(data.html, data.fotos || {});
+    $('estado').style.display = 'none';
+    $('frame').style.display = 'block';
+  }
+
+  function armarDocumento(html, fotos) {
+    // Rutas escritas tal cual en el HTML
+    for (const [ruta, dato] of Object.entries(fotos)) html = html.split(ruta).join(dato);
+    // Rutas que el informe arma con JavaScript, y enlaces externos en pestaña nueva
+    const mapa = JSON.stringify(fotos).replace(/</g, '\\u003c');
+    const ayuda = `<script>(()=>{const F=${mapa};
+const fix=el=>{if(el.tagName!=='IMG')return;const s=el.getAttribute('src');if(s&&F[s])el.setAttribute('src',F[s]);};
+const scan=n=>{if(n.nodeType!==1)return;fix(n);n.querySelectorAll&&n.querySelectorAll('img[src]').forEach(fix);};
+new MutationObserver(ms=>{for(const m of ms){if(m.type==='attributes')fix(m.target);else m.addedNodes.forEach(scan);}}).observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['src']});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a[href]');if(!a)return;const h=a.getAttribute('href');if(!h)return;if(h.startsWith('#')){e.preventDefault();const t=h.length>1&&document.getElementById(decodeURIComponent(h.slice(1)));if(t)t.scrollIntoView({behavior:'smooth'});else if(h==='#')window.scrollTo({top:0,behavior:'smooth'});}else{a.target='_blank';a.rel='noopener';}},true);
+})();<\/script>`;
+    if (/<head[^>]*>/i.test(html)) return html.replace(/<head[^>]*>/i, m => m + ayuda);
+    return ayuda + html;
+  }
+
+  $('lista').addEventListener('change', e => mostrar(Number(e.target.value)));
+
+  // ---------- Subir la carpeta del informe ----------
+  $('subirBtn').addEventListener('click', () => { $('carpeta').value = ''; $('carpeta').click(); });
+
+  $('carpeta').addEventListener('change', async e => {
+    const archivos = [...e.target.files];
+    if (!archivos.length) return;
+    const rel = f => (f.webkitRelativePath || f.name).replace(/\\/g, '/');
+    const indices = archivos.filter(f => /(^|\/)index\.html?$/i.test(rel(f))).sort((a, b) => rel(a).length - rel(b).length);
+    if (!indices.length) return toast('No encontré index.html en esa carpeta. Elige la carpeta del informe.', true);
+    const index = indices[0];
+    const base = rel(index).replace(/[^/]*$/, '');
+    const btn = $('subirBtn');
+    btn.disabled = true; btn.textContent = 'Subiendo…';
+    try {
+      const html = await index.text();
+      const fotos = {};
+      for (const f of archivos) {
+        const r = rel(f);
+        if (!r.startsWith(base) || !/\.(jpe?g|png|webp|gif)$/i.test(r)) continue;
+        fotos[r.slice(base.length)] = await comprimir(f);
+      }
+      const t = html.match(/<title>([\s\S]*?)<\/title>/i);
+      const titulo = (t ? t[1].replace(/<[^>]*>/g, '').trim() : '') || 'Informe de marketing';
+      const tam = (html.length + JSON.stringify(fotos).length) / 1048576;
+      if (tam > 8) throw new Error(`El informe pesa ${tam.toFixed(1)} MB; el máximo es 8 MB.`);
+      const { data, error } = await sb.from('informes_marketing').insert({ titulo, html, fotos }).select('id').single();
+      if (error) throw error;
+      toast(`Informe subido con ${Object.keys(fotos).length} fotos ♡`);
+      await cargarLista(data.id);
+    } catch (err) {
+      toast('No se pudo subir: ' + (err.message || err), true);
+    } finally {
+      btn.disabled = false; btn.textContent = 'Subir informe de la semana';
+    }
+  });
+
+  // Achica las fotos para que el informe pese poco
+  function comprimir(file, max = 1000) {
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+        const ctx = c.getContext('2d');
+        const png = /\.png$/i.test(file.name);
+        if (!png) { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); }
+        ctx.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(png ? c.toDataURL('image/png') : c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('No pude leer la foto ' + file.name)); };
+      img.src = url;
+    });
+  }
+
+  // ---------- Borrar ----------
+  $('borrarBtn').addEventListener('click', async () => {
+    const id = Number($('lista').value);
+    const i = informes.find(x => x.id === id);
+    if (!i || !confirm(`¿Borrar el informe «${i.titulo}» de la semana ${i.semana}? No se puede deshacer.`)) return;
+    const { error } = await sb.from('informes_marketing').delete().eq('id', id);
+    if (error) return toast('No se pudo borrar: ' + error.message, true);
+    toast('Informe borrado');
+    await cargarLista();
+  });
+
+  init();
+</script>
+</body>
+</html>
